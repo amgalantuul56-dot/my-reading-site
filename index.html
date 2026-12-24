@@ -889,9 +889,10 @@
     }
 
     const SUPABASE_URL = "https://kdijjzyfapavjroofukb.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "";
-const sb = null;
-
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_poHCNXI0BxD4sRDXJ4-gNw_f9y-HeJU";
+const sb = window.supabase
+? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+  : null;
     function loadDB() {
       try {
         const raw = localStorage.getItem(DB_KEY);
