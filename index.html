@@ -945,73 +945,92 @@ const sb = window.supabase
       } catch (e) {}
     }
 
-    async function hydrateDBFromSupabase() {
-      if (!sb) return;
-      try {
-        const [{ data: classesData }, { data: studentsData }] = await Promise.all([
-          sb.from("classes").select("*"),
-          sb.from("students").select("*"),
-        ]);
+   
+async function hydrateDBFromSupabase() {
+  if (!sb) return;
 
-        if (Array.isArray(classesData) && classesData.length > 0) {
-          const existingByCode = new Map(
-            (DB.classes || []).map((c) => [String(c.code || "").toUpperCase(), c])
-          );
-          for (const row of classesData) {
-            const code = String(row.code || "").toUpperCase();
-            const prev = existingByCode.get(code) || {};
-            existingByCode.set(code, {
-              ...prev,
-              id: row.id || prev.id,
-              name: row.name || prev.name,
-              level: row.level || prev.level || 'Low A1 - A1',
-              code,
-              teacherId: row.teacher_id || prev.teacherId,
-            });
-          }
-          DB.classes = Array.from(existingByCode.values());
-        }
+  try {
+    const [
+      { data: classesData, error: classesError },
+      { data: studentsData, error: studentsError }
+    ] = await Promise.all([
+      sb.from("classes").select("*"),
+      sb.from("students").select("*"),
+    ]);
 
-      if (Array.isArray(studentsData)) {
-  const classCodeById = new Map(
-    (DB.classes || []).map(c => [
-      String(c.id),
-      String(c.code || '').toUpperCase()
-    ])
-  );
+    if (classesError) throw classesError;
+    if (studentsError) throw studentsError;
 
-  const existingById = new Map(
-    (DB.students || []).map(s => [String(s.id), s])
-  );
+    if (Array.isArray(classesData)) {
+      const existingByCode = new Map(
+        (DB.classes || []).map(c => [
+          String(c.code || "").toUpperCase(),
+          c
+        ])
+      );
 
-  for (const row of studentsData) {
-    const prev = existingById.get(String(row.id)) || {};
+      for (const row of classesData) {
+        const code = String(row.code || "").toUpperCase();
+        const prev = existingByCode.get(code) || {};
 
-    const classId = String(row.class_id || '');
-    const classCode = classCodeById.get(classId) || '';
+        existingByCode.set(code, {
+          ...prev,
+          id: row.id || prev.id,
+          name: row.name || prev.name,
+          level: row.level || prev.level || 'Low A1 - A1',
+          code,
+          teacherId: row.teacher_id || prev.teacherId,
+        });
+      }
 
-    existingById.set(String(row.id), {
-      ...prev,
-      id: row.id,
-      classId: classId,
-      classCode: classCode,
-      name: row.full_name || prev.name || row.username,
-      username: row.username || prev.username,
-      progress: prev.progress || {}
-    });
-  }
-
-  DB.students = Array.from(existingById.values());
-}
-        }
-
-        try {
-          localStorage.setItem(DB_KEY, JSON.stringify(DB));
-        } catch (e) {}
-
-        if (typeof renderNavbar === "function") renderNavbar();
-      } catch (e) {}
+      DB.classes = Array.from(existingByCode.values());
     }
+
+    if (Array.isArray(studentsData)) {
+      const classCodeById = new Map(
+        (DB.classes || []).map(c => [
+          String(c.id),
+          String(c.code || '').toUpperCase()
+        ])
+      );
+
+      const existingById = new Map(
+        (DB.students || []).map(s => [String(s.id), s])
+      );
+
+      for (const row of studentsData) {
+        const prev = existingById.get(String(row.id)) || {};
+        const classId = String(row.class_id || '');
+        const classCode = classCodeById.get(classId) || '';
+
+        existingById.set(String(row.id), {
+          ...prev,
+          id: row.id,
+          classId,
+          classCode,
+          name: row.full_name || prev.name || row.username,
+          username: row.username || prev.username,
+          progress: prev.progress || {}
+        });
+      }
+
+      DB.students = Array.from(existingById.values());
+    }
+
+    try {
+      localStorage.setItem(DB_KEY, JSON.stringify(DB));
+    } catch (e) {}
+
+    if (typeof renderNavbar === "function") {
+      renderNavbar();
+    }
+
+  } catch (e) {
+    console.error("Supabase sync error:", e);
+  }
+}
+
+hydrateDBFromSupabase();
 
     hydrateDBFromSupabase();
 
