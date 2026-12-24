@@ -1286,8 +1286,46 @@ const sb = window.supabase
       if (!username) return showAuthError('Нэвтрэх нэрээ оруулна уу.');
 
       if (authMode === 'login') {
-        const s = DB.students.find(x => String(x.username || '').trim().toLowerCase() === username && String(x.pass || '').trim() === pass);
-        if (!s) return showAuthError('Нэвтрэх нэр эсвэл нууц үг буруу.');
+       
+const { data, error } = await sb.rpc('login_student', {
+  p_username: username,
+  p_password: pass,
+});
+
+if (error) {
+  console.error('Student login error:', error);
+  return showAuthError('Нэвтрэхэд алдаа гарлаа. Дахин оролдоно уу.');
+}
+
+const s = Array.isArray(data) ? data[0] : null;
+
+if (!s) {
+  return showAuthError('Нэвтрэх нэр эсвэл нууц үг буруу.');
+}
+
+const existing = (DB.students || []).find(x => x.id === s.student_id);
+
+const student = {
+  id: s.student_id,
+  username: s.username,
+  name: s.full_name,
+  classCode: s.class_code,
+  classId: s.class_id,
+  progress: existing?.progress || {},
+};
+
+DB.students = (DB.students || []).filter(x => x.id !== student.id);
+DB.students.push(student);
+
+try {
+  localStorage.setItem(DB_KEY, JSON.stringify(DB));
+} catch (e) {}
+
+currentUser = { role: 'student', id: student.id };
+closeAuthModal();
+showStudentDashboard();
+return;
+ 
         currentUser = { role: 'student', id: s.id };
         closeAuthModal();
         showStudentDashboard();
