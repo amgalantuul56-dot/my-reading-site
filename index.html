@@ -972,28 +972,37 @@ const sb = window.supabase
           DB.classes = Array.from(existingByCode.values());
         }
 
-        if (Array.isArray(studentsData) && studentsData.length > 0) {
-          const existingByKey = new Map(
-            (DB.students || []).map((s) => [
-              `${String(s.classCode || s.class_code || "").toUpperCase()}::${String(s.username || "").toLowerCase()}`,
-              s,
-            ])
-          );
-          for (const row of studentsData) {
-            const classCode = String(row.class_code || row.classCode || "").toUpperCase();
-            const username = String(row.username || "").toLowerCase();
-            const key = `${classCode}::${username}`;
-            const prev = existingByKey.get(key) || {};
-            existingByKey.set(key, {
-              ...prev,
-              id: row.id || prev.id,
-              classCode,
-              name: row.full_name || prev.name || prev.fullName || row.username,
-              username: row.username || prev.username,
-              progress: prev.progress || {},
-            });
-          }
-          DB.students = Array.from(existingByKey.values());
+      if (Array.isArray(studentsData)) {
+  const classCodeById = new Map(
+    (DB.classes || []).map(c => [
+      String(c.id),
+      String(c.code || '').toUpperCase()
+    ])
+  );
+
+  const existingById = new Map(
+    (DB.students || []).map(s => [String(s.id), s])
+  );
+
+  for (const row of studentsData) {
+    const prev = existingById.get(String(row.id)) || {};
+
+    const classId = String(row.class_id || '');
+    const classCode = classCodeById.get(classId) || '';
+
+    existingById.set(String(row.id), {
+      ...prev,
+      id: row.id,
+      classId: classId,
+      classCode: classCode,
+      name: row.full_name || prev.name || row.username,
+      username: row.username || prev.username,
+      progress: prev.progress || {}
+    });
+  }
+
+  DB.students = Array.from(existingById.values());
+}
         }
 
         try {
