@@ -1235,15 +1235,37 @@ const sb = window.supabase
 
         let newId = 't-' + Date.now();
         if (sb) {
-          try {
-            const { data, error } = await sb.auth.signUp({
-              email,
-              password: pass,
-              options: { data: { full_name: fullName, school } },
-            });
-            if (error) return showAuthError(error.message || 'Бүртгэл үүсгэхэд алдаа гарлаа.');
-            if (data?.user?.id) newId = data.user.id;
-          } catch (_) {}
+         try {
+  if (!sb) {
+    return showAuthError('Supabase холболт алга байна.');
+  }
+
+  const { data, error } = await sb.auth.signUp({
+    email,
+    password: pass,
+    options: {
+      data: { full_name: fullName, school }
+    },
+  });
+
+  if (error) {
+    return showAuthError(error.message);
+  }
+
+  if (!data?.user?.id) {
+    return showAuthError('Бүртгэл үүссэнгүй.');
+  }
+
+  newId = data.user.id;
+
+  if (!data.session) {
+    showToast('Имэйлээ баталгаажуулсны дараа нэвтэрнэ үү.');
+    return;
+  }
+
+} catch (e) {
+  return showAuthError(e.message || 'Supabase бүртгэлийн алдаа.');
+}
         }
 
         const newT = { id: newId, school, name: fullName, email, pass };
