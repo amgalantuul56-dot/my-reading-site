@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Уншиж ойлгоё, улам хөгжье! — Англи хэлний унших чадварын платформ</title>
+
+  <!-- Google Fonts (Cyrillic & Latin) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Nunito', 'Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .font-display { font-family: 'Nunito', 'Inter', system-ui, sans-serif; }
+
+    .word-chip {
+      cursor: pointer;
+      border-bottom: 2px dashed #4f46e5;
+      background-color: rgba(79, 70, 229, 0.10);
+      border-radius: 5px;
+      padding: 0 4px;
+      transition: all 0.15s ease;
+    }
+    .word-chip:hover {
+      background-color: rgba(79, 70, 229, 0.24);
+      color: #312e81;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float { animation: floatY 4s ease-in-out infinite; }
+    .animate-float-delay { animation: floatY 4.6s ease-in-out 1s infinite; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.94); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Floating Word Translation Tooltip -->
+  <div id="word-tooltip" class="hidden fixed z-[100] bg-white border border-indigo-200 shadow-2xl rounded-2xl p-4 w-72 animate-pop">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div id="tt-word" class="text-lg font-extrabold text-indigo-700"></div>
+        <div id="tt-phonetic" class="text-xs text-slate-400 font-medium"></div>
+      </div>
+      <button onclick="closeTooltip()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100" aria-label="Хаах">✕</button>
+    </div>
+    <div id="tt-mn" class="mt-2 text-sm font-semibold text-slate-800 bg-indigo-50 rounded-xl px-3 py-2"></div>
+    <button id="tt-audio-btn" class="mt-3 w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 rounded-xl transition">
+      🔊 Дуудлага сонсох
+    </button>
+  </div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <button onclick="goHome()" class="flex items-center gap-2.5 text-left group min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center text-white text-xl shadow-md group-hover:scale-105 transition shrink-0">
+          📚
+        </div>
+        <div class="truncate">
+          <div class="font-display font-extrabold text-base sm:text-lg leading-tight text-slate-900 truncate">Уншиж ойлгоё, улам хөгжье!</div>
+          <div class="text-[11px] font-semibold text-indigo-600 truncate">Англи хэлний унших чадварын платформ</div>
+        </div>
+      </button>
+
+      <div id="nav-actions" class="flex items-center gap-2 shrink-0"></div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- ================= 1. LANDING PAGE ================= -->
+    <section id="view-landing" class="block">
+      <div class="relative overflow-hidden bg-gradient-to-br from-indigo-700 via-indigo-600 to-sky-500 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid lg:grid-cols-12 gap-10 items-center">
+          <div class="lg:col-span-7 space-y-6">
+            <span class="inline-flex items-center gap-2 bg-white/15 border border-white/25 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold">
+              🌐 Домайн нэртэй холбоход бэлэн • Low A1, A1, Low A2 (30 эх)
+            </span>
+            <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-black leading-tight tracking-tight">
+              Уншиж ойлгоё, <span class="text-amber-300">улам хөгжье!</span>
+            </h1>
+            <p class="text-indigo-100 text-base sm:text-xl leading-relaxed max-w-2xl">
+              Сургууль, багш, сурагчдад зориулсан англи хэлний унших чадварын сургалтын сайт. Багш анги үүсгэж код өгнө, сурагч тэр кодоор нэвтэрч унших, сонсох, тест, цээж бичиг хийхэд явц нь багшид харагдана.
+            </p>
+
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button onclick="openAuthModal('student')" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold px-6 py-3.5 rounded-2xl shadow-lg transition">
+                🎒 Сурагчаар нэвтрэх / Бүртгүүлэх
+              </button>
+              <button onclick="openAuthModal('teacher')" class="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-6 py-3.5 rounded-2xl transition">
+                👩‍🏫 Багш / Сургуулиар нэвтрэх
+              </button>
+            </div>
+
+            <!-- 1-click Demo Actions -->
+            <div class="pt-2 flex flex-wrap items-center gap-2 text-xs">
+              <button onclick="demoLogin('teacher')" class="bg-emerald-400 hover:bg-emerald-300 text-slate-900 px-3.5 py-2 rounded-xl font-extrabold shadow transition">
+                ⚡ Туршилтын багшаар шууд орох
+              </button>
+              <button onclick="demoLogin('student')" class="bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl font-bold border border-white/25 transition">
+                ⚡ Туршилтын сурагчаар орох (ENG-2026)
+              </button>
+              <button onclick="resetDemoData()" class="bg-white/10 hover:bg-white/20 text-indigo-100 px-3.5 py-2 rounded-xl font-bold border border-white/15 transition">
+                🔄 Өгөгдөл сэргээх
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom SVG Visual -->
+          <div class="lg:col-span-5 flex justify-center">
+            <div class="relative w-full max-w-md">
+              <div class="absolute -inset-4 bg-amber-300/25 rounded-full blur-2xl"></div>
+              <svg viewBox="0 0 420 350" class="relative w-full h-auto drop-shadow-2xl" xmlns="http://www.w3.org/2000/svg">
+                <rect x="18" y="24" width="384" height="302" rx="30" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+                <g class="animate-float">
+                  <rect x="52" y="68" width="8" height="28" rx="4" fill="#fde047"/>
+                  <rect x="67" y="54" width="8" height="56" rx="4" fill="#fde047"/>
+                  <rect x="82" y="64" width="8" height="36" rx="4" fill="#fde047"/>
+                  <rect x="97" y="76" width="8" height="16" rx="4" fill="#fde047"/>
+                </g>
+                <g class="animate-float-delay">
+                  <rect x="250" y="48" width="128" height="46" rx="14" fill="#ffffff"/>
+                  <text x="268" y="78" font-size="20">🏅</text>
+                  <text x="296" y="70" font-size="11" font-weight="800" fill="#0f172a">Алт медаль</text>
+                  <text x="296" y="85" font-size="10" font-weight="700" fill="#4f46e5">ENG-2026</text>
+                </g>
+                <g transform="translate(80, 118)">
+                  <ellipse cx="130" cy="154" rx="125" ry="18" fill="rgba(15,23,42,0.22)"/>
+                  <path d="M10 28 Q70 5 130 24 L130 144 Q70 125 10 144 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="3"/>
+                  <path d="M250 28 Q190 5 130 24 L130 144 Q190 125 250 144 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+                  <line x1="130" y1="24" x2="130" y2="144" stroke="#cbd5e1" stroke-width="3"/>
+                  <rect x="28" y="48" width="76" height="8" rx="4" fill="#f59e0b" opacity="0.75"/>
+                  <rect x="28" y="68" width="84" height="6" rx="3" fill="#94a3b8" opacity="0.6"/>
+                  <rect x="28" y="84" width="68" height="6" rx="3" fill="#94a3b8" opacity="0.6"/>
+                  <rect x="150" y="48" width="78" height="10" rx="5" fill="#4f46e5" opacity="0.88"/>
+                  <rect x="150" y="68" width="82" height="6" rx="3" fill="#cbd5e1"/>
+                  <rect x="150" y="84" width="70" height="6" rx="3" fill="#cbd5e1"/>
+                </g>
+                <text x="56" y="254" font-size="28" class="animate-float">⭐</text>
+                <text x="332" y="248" font-size="24" class="animate-float-delay">🌟</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- About & Benefits -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="bg-white rounded-3xl p-7 border border-slate-200 shadow-sm">
+            <div class="text-2xl mb-3">👩‍🏫</div>
+            <h2 class="font-display text-2xl font-extrabold text-slate-900">Багш / Сургуулийн эрх</h2>
+            <p class="text-slate-600 text-sm mt-2 leading-relaxed">
+              Бүртгэл үүсгээд шинэ анги нээж <strong>Ангийн код</strong> гаргана. Сурагчид тэр кодоор орж хичээл хийхэд тест, цээж бичиг, од, медаль, цол бүгд багшийн хүснэгтэд автоматаар харагдана.
+            </p>
+            <button onclick="openAuthModal('teacher')" class="mt-5 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-2xl transition">
+              Багшаар нэвтрэх / Бүртгүүлэх →
+            </button>
+          </div>
+          <div class="bg-white rounded-3xl p-7 border border-slate-200 shadow-sm">
+            <div class="text-2xl mb-3">🎒</div>
+            <h2 class="font-display text-2xl font-extrabold text-slate-900">Сурагчийн эрх</h2>
+            <p class="text-slate-600 text-sm mt-2 leading-relaxed">
+              Багшийн өгсөн кодоор нэвтрэх нэр, нууц үг зохиож орно. <strong>Low A1, A1, Low A2</strong> түвшний 30 эхийг сонсож, үг дарж орчуулга харж, шалгалт болон цээж бичиг хийнэ.
+            </p>
+            <button onclick="openAuthModal('student')" class="mt-5 w-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold py-3 rounded-2xl transition">
+              Сурагчаар нэвтрэх / Бүртгүүлэх →
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-step Guide -->
+        <div class="bg-slate-900 text-white rounded-3xl p-8">
+          <h2 class="font-display text-2xl sm:text-3xl font-black text-center mb-8">Хэрхэн ашиглах вэ? (4 алхам)</h2>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700">
+              <div class="w-9 h-9 rounded-xl bg-indigo-500 font-black flex items-center justify-center mb-3">1</div>
+              <div class="font-bold">Ангийн код & Нэвтрэлт</div>
+              <p class="text-slate-400 text-xs mt-1.5">Багш анги үүсгэж код өгнө, сурагч нэр нууц үгээрээ орно.</p>
+            </div>
+            <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700">
+              <div class="w-9 h-9 rounded-xl bg-sky-500 font-black flex items-center justify-center mb-3">2</div>
+              <div class="font-bold">Шинэ үгс</div>
+              <p class="text-slate-400 text-xs mt-1.5">Эх уншихаас өмнө шинэ үгсийн дуудлага, орчуулгыг тогтооно.</p>
+            </div>
+            <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500 font-black flex items-center justify-center mb-3">3</div>
+              <div class="font-bold">Аудио & Ойлгох тест</div>
+              <p class="text-slate-400 text-xs mt-1.5">Эхийг сонсож, үг дарж орчуулга харна, дараа нь тест бөглөнө.</p>
+            </div>
+            <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700">
+              <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-900 font-black flex items-center justify-center mb-3">4</div>
+              <div class="font-bold">Цээж бичиг & Чансаа</div>
+              <p class="text-slate-400 text-xs mt-1.5">Сонсож бичээд од, медаль, цол авч ангийнхны явцыг харна.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. TEACHER DASHBOARD ================= -->
+    <section id="view-teacher" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Багш / Сургуулийн самбар</span>
+          <h1 id="t-school-title" class="font-display text-2xl sm:text-3xl font-black text-slate-900 mt-1"></h1>
+          <p id="t-teacher-name" class="text-sm text-slate-500"></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openCreateClassModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2.5 rounded-2xl shadow transition text-sm">
+            ➕ Шинэ анги үүсгэх
+          </button>
+          <button onclick="exportBackupJSON()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-4 py-2.5 rounded-2xl transition text-sm">
+            💾 Нөөц татах (JSON)
+          </button>
+          <label class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-4 py-2.5 rounded-2xl transition text-sm cursor-pointer">
+            📂 Нөөц сэргээх
+            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
+          <h2 class="font-bold text-slate-900 text-lg">Миний ангиуд</h2>
+          <div id="t-class-list" class="space-y-3"></div>
+        </div>
+
+        <div class="lg:col-span-8 space-y-6">
+          <div id="t-class-header" class="bg-gradient-to-r from-indigo-600 to-sky-500 text-white rounded-3xl p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="t-class-stats"></div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="font-bold text-slate-900">Бүртгэлтэй сурагчдын явц</h3>
+              <span id="t-student-count" class="text-xs font-bold bg-slate-100 text-slate-600 px-3 py-1 rounded-full">0 сурагч</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                  <tr>
+                    <th class="px-5 py-3">Сурагч</th>
+                    <th class="px-4 py-3">Цол</th>
+                    <th class="px-4 py-3">Дууссан эх</th>
+                    <th class="px-4 py-3">Од</th>
+                    <th class="px-4 py-3">Медаль</th>
+                    <th class="px-4 py-3">Тест %</th>
+                    <th class="px-4 py-3">Цээж бичиг %</th>
+                  </tr>
+                </thead>
+                <tbody id="t-students-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3. STUDENT DASHBOARD ================= -->
+    <section id="view-student" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div class="bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <span id="s-class-badge" class="inline-flex items-center gap-2 bg-white/15 px-3 py-1 rounded-full text-xs font-bold"></span>
+            <h1 class="font-display text-2xl sm:text-3xl font-black">Сайн байна уу, <span id="s-name"></span>! 👋</h1>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <span id="s-title-badge" class="bg-amber-400 text-slate-900 font-extrabold px-3.5 py-1 rounded-full text-xs shadow"></span>
+              <span id="s-progress-text" class="text-indigo-100 text-sm font-medium"></span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="bg-white/15 rounded-2xl p-3.5 min-w-[88px]">
+              <div id="s-stat-stars" class="text-2xl sm:text-3xl font-black text-amber-300">0</div>
+              <div class="text-xs font-semibold text-indigo-100">Од ⭐</div>
+            </div>
+            <div class="bg-white/15 rounded-2xl p-3.5 min-w-[88px]">
+              <div id="s-stat-done" class="text-2xl sm:text-3xl font-black">0/30</div>
+              <div class="text-xs font-semibold text-indigo-100">Эх 📖</div>
+            </div>
+            <div class="bg-white/15 rounded-2xl p-3.5 min-w-[88px]">
+              <div id="s-stat-medals" class="text-2xl sm:text-3xl font-black text-emerald-300">0</div>
+              <div class="text-xs font-semibold text-indigo-100">Медаль 🏅</div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-6 h-3 bg-white/20 rounded-full overflow-hidden">
+          <div id="s-progress-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm w-fit">
+        <button onclick="switchStudentTab('library')" id="stab-library" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-indigo-600 text-white">📚 Эхүүд (30)</button>
+        <button onclick="switchStudentTab('leaderboard')" id="stab-leaderboard" class="px-5 py-2.5 rounded-xl font-bold text-sm text-slate-600 hover:bg-slate-100">🏆 Ангийн чансаа</button>
+        <button onclick="switchStudentTab('achievements')" id="stab-achievements" class="px-5 py-2.5 rounded-xl font-bold text-sm text-slate-600 hover:bg-slate-100">🏅 Медаль ба Цол</button>
+      </div>
+
+      <div id="s-panel-library" class="space-y-5">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="filterLevel('Low A1')" data-level="Low A1" class="level-btn px-5 py-2.5 rounded-2xl font-extrabold text-sm border-2">🌱 Low A1 (10 эх)</button>
+          <button onclick="filterLevel('A1')" data-level="A1" class="level-btn px-5 py-2.5 rounded-2xl font-extrabold text-sm border-2">🌿 A1 (10 эх)</button>
+          <button onclick="filterLevel('Low A2')" data-level="Low A2" class="level-btn px-5 py-2.5 rounded-2xl font-extrabold text-sm border-2">🌳 Low A2 (10 эх)</button>
+        </div>
+        <div id="s-passage-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+
+      <div id="s-panel-leaderboard" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100">
+          <h2 class="font-display text-xl font-extrabold text-slate-900">🏆 Ангийн бусад сурагчдын явц</h2>
+        </div>
+        <div id="s-leaderboard-list" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <div id="s-panel-achievements" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+          <h2 class="font-display text-xl font-extrabold text-slate-900 mb-4">🏅 Медалиуд</h2>
+          <div id="s-medals-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+          <h2 class="font-display text-xl font-extrabold text-slate-900 mb-4">👑 Цол зэрэглэл</h2>
+          <div id="s-titles-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 4. READER STUDIO ================= -->
+    <section id="view-reader" class="hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div class="flex items-center justify-between gap-4">
+        <button onclick="backToStudentDashboard()" class="inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-700 bg-white border border-slate-200 px-4 py-2 rounded-xl shadow-sm">
+          ← Эхүүд рүү буцах
+        </button>
+        <div id="r-earned-stars" class="text-sm font-extrabold text-amber-600 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl"></div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-600 to-sky-500 text-white p-6 sm:p-8">
+          <div class="flex items-center gap-3 mb-2">
+            <span id="r-level-badge" class="bg-white/20 text-white text-xs font-extrabold px-3 py-1 rounded-full"></span>
+            <span id="r-emoji" class="text-2xl"></span>
+          </div>
+          <h1 id="r-title-en" class="font-display text-2xl sm:text-3xl font-black"></h1>
+          <p id="r-title-mn" class="text-indigo-100 text-sm font-medium mt-1"></p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-200 bg-slate-50">
+          <button onclick="switchReaderTab('vocab')" id="rtab-vocab" class="py-3.5 px-3 text-xs sm:text-sm font-extrabold border-b-2">1. Шинэ үгс</button>
+          <button onclick="switchReaderTab('read')" id="rtab-read" class="py-3.5 px-3 text-xs sm:text-sm font-extrabold border-b-2">2. Унших & Сонсох</button>
+          <button onclick="switchReaderTab('quiz')" id="rtab-quiz" class="py-3.5 px-3 text-xs sm:text-sm font-extrabold border-b-2">3. Ойлгох тест</button>
+          <button onclick="switchReaderTab('dictation')" id="rtab-dictation" class="py-3.5 px-3 text-xs sm:text-sm font-extrabold border-b-2">4. Цээж бичиг</button>
+        </div>
+
+        <div class="p-6 sm:p-8">
+          <div id="rpanel-vocab" class="space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="font-bold text-lg text-slate-900">Уншихаас өмнөх шинэ үгс</h2>
+                <p class="text-sm text-slate-500">Үг бүрийн дуудлагыг сонсож, монгол орчуулгыг тогтоогоорой.</p>
+              </div>
+              <button onclick="completeVocab()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm shrink-0">
+                ✅ Бүгдийг цээжилсэн (+1 Од)
+              </button>
+            </div>
+            <div id="r-vocab-list" class="grid sm:grid-cols-2 gap-4"></div>
+            <div class="flex justify-end pt-2">
+              <button onclick="switchReaderTab('read')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-2xl">
+                Дараагийн алхам: Унших & Сонсох →
+              </button>
+            </div>
+          </div>
+
+          <div id="rpanel-read" class="hidden space-y-5">
+            <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-2">
+                <button onclick="playFullPassage()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm">🔊 Эхийг сонсох</button>
+                <button onclick="stopAudio()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl text-sm">⏹ Зогсоох</button>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-600">
+                <span>Хурд:</span>
+                <button onclick="setSpeed(0.75)" data-speed="0.75" class="speed-btn px-3 py-1.5 rounded-lg bg-white border border-slate-200">0.75x</button>
+                <button onclick="setSpeed(1)" data-speed="1" class="speed-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white border border-indigo-600">1x</button>
+                <button onclick="setSpeed(1.25)" data-speed="1.25" class="speed-btn px-3 py-1.5 rounded-lg bg-white border border-slate-200">1.25x</button>
+              </div>
+            </div>
+            <div class="text-xs font-medium text-indigo-700 bg-indigo-50/70 px-4 py-2 rounded-xl">
+              💡 Доогуур зураастай <span class="word-chip">шинэ үг</span> дээр дарвал монгол орчуулга ба дуудлага гарна.
+            </div>
+            <div id="r-passage-text" class="text-lg sm:text-xl leading-loose text-slate-800 bg-slate-50 rounded-2xl p-6 border border-slate-200 font-medium"></div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button onclick="markPassageRead()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-2xl text-sm">
+                ✅ Уншиж дууссан (+1 Од)
+              </button>
+              <button onclick="switchReaderTab('quiz')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-2xl">
+                Дараагийн алхам: Ойлгох тест →
+              </button>
+            </div>
+          </div>
+
+          <div id="rpanel-quiz" class="hidden space-y-6">
+            <h2 class="font-bold text-lg text-slate-900">Ойлгосноо шалгах даалгавар</h2>
+            <div id="r-quiz-list" class="space-y-5"></div>
+            <div id="r-quiz-result" class="hidden rounded-2xl p-5 font-bold text-center"></div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button onclick="submitQuiz()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-2xl shadow-md">✅ Хариултыг шалгах</button>
+              <button onclick="switchReaderTab('dictation')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3 rounded-2xl">Сүүлийн алхам: Цээж бичиг →</button>
+            </div>
+          </div>
+
+          <div id="rpanel-dictation" class="hidden space-y-6">
+            <h2 class="font-bold text-lg text-slate-900">Цээж бичиг (Сонсоод бичээрэй)</h2>
+            <div id="r-dictation-list" class="space-y-6"></div>
+            <div id="r-dictation-result" class="hidden rounded-2xl p-5 font-bold text-center"></div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button onclick="checkDictation()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-2xl shadow-md">✍️ Цээж бичгээ шалгах</button>
+              <button onclick="backToStudentDashboard()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-6 py-3 rounded-2xl">Эхүүд рүү буцах</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-pop">
+      <div class="bg-gradient-to-r from-indigo-600 to-sky-500 px-6 py-5 text-white flex items-center justify-between">
+        <div>
+          <h3 id="auth-modal-title" class="font-display text-xl font-black">Нэвтрэх</h3>
+          <p id="auth-modal-sub" class="text-xs text-indigo-100 mt-0.5"></p>
+        </div>
+        <button onclick="closeAuthModal()" class="text-white/80 hover:text-white text-xl font-bold p-1">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+          <button onclick="setAuthMode('login')" id="amode-login" class="py-2 rounded-lg text-sm font-bold bg-white shadow text-slate-900">Нэвтрэх</button>
+          <button onclick="setAuthMode('register')" id="amode-register" class="py-2 rounded-lg text-sm font-bold text-slate-500">Бүртгүүлэх</button>
+        </div>
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3"></form>
+        <div id="auth-error" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Class Modal -->
+  <div id="class-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-pop">
+      <div class="bg-indigo-600 px-6 py-4 text-white flex items-center justify-between">
+        <h3 class="font-display text-lg font-black">Шинэ анги үүсгэх</h3>
+        <button onclick="closeCreateClassModal()" class="text-white/80 hover:text-white text-lg">✕</button>
+      </div>
+      <form onsubmit="handleCreateClass(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Ангийн нэр</label>
+          <input id="new-class-name" type="text" required placeholder="Жишээ: 6А анги" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Түвшин</label>
+          <select id="new-class-level" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm">
+            <option value="Low A1 - A1">Low A1 - A1</option>
+            <option value="A1 - Low A2">A1 - Low A2</option>
+            <option value="Бүх түвшин">Бүх түвшин (Low A1 – Low A2)</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow">
+          Анги үүсгэж код авах
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="bg-white border-t border-slate-200 py-6 px-4 text-center text-xs text-slate-500 space-y-1">
+    <div class="font-semibold text-slate-700">Уншиж ойлгоё, улам хөгжье! — Англи хэлний унших чадварын платформ</div>
+    <div>Домайн холболт: Netlify / Cloudflare Pages / Vercel дээр энэ <code class="font-mono">index.html</code> файлыг байршуулж Custom Domain холбоно.</div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 30 PASSAGES (10 Low A1, 10 A1, 10 Low A2)
+    // =========================================================================
+    const PASSAGES = [
+      // Low A1 (10)
+      { id: 'la1-1', level: 'Low A1', emoji: '🐱', title: 'My Cat Milo', titleMn: 'Миний муур Мило',
+        vocab: [{ word: 'cat', phonetic: '/kæt/', mn: 'муур' }, { word: 'small', phonetic: '/smɔːl/', mn: 'жижиг' }, { word: 'milk', phonetic: '/mɪlk/', mn: 'сүү' }, { word: 'sleep', phonetic: '/sliːp/', mn: 'унтах' }],
+        text: 'I have a small cat. His name is Milo. Milo is white and brown. He likes to drink warm milk every morning. After breakfast, he plays with a red ball. At night, Milo loves to sleep on my bed.',
+        quiz: [
+          { q: 'What is the cat’s name?', options: ['Max', 'Milo', 'Tom'], answer: 1, exp: 'Муурын нэр Мило.' },
+          { q: 'What does Milo drink?', options: ['Water', 'Juice', 'Milk'], answer: 2, exp: 'Өглөө бүлээн сүү уудаг.' },
+          { q: 'Where does Milo sleep?', options: ['On the bed', 'In the yard', 'In a box'], answer: 0, exp: 'Орон дээр унтдаг.' }
+        ],
+        dictation: ['I have a small cat.', 'He likes to drink warm milk.']
+      },
+      { id: 'la1-2', level: 'Low A1', emoji: '🍎', title: 'Red Apples', titleMn: 'Улаан алимууд',
+        vocab: [{ word: 'market', phonetic: '/ˈmɑːrkɪt/', mn: 'зах' }, { word: 'sweet', phonetic: '/swiːt/', mn: 'амттай' }, { word: 'buy', phonetic: '/baɪ/', mn: 'авах' }, { word: 'basket', phonetic: '/ˈbæskɪt/', mn: 'сагс' }],
+        text: 'Mom goes to the market on Sunday. She wants to buy fresh fruit. She puts six red apples in her basket. The apples are very sweet and crisp. I eat one apple after lunch every day.',
+        quiz: [
+          { q: 'When does Mom go?', options: ['Monday', 'Friday', 'Sunday'], answer: 2, exp: 'Ням гарагт явдаг.' },
+          { q: 'How many apples?', options: ['Four', 'Six', 'Ten'], answer: 1, exp: '6 улаан алим.' },
+          { q: 'How do they taste?', options: ['Sweet', 'Sour', 'Salty'], answer: 0, exp: 'Маш амттай.' }
+        ],
+        dictation: ['She puts six red apples in her basket.', 'The apples are very sweet.']
+      },
+      { id: 'la1-3', level: 'Low A1', emoji: '🚌', title: 'The Yellow Bus', titleMn: 'Шар автобус',
+        vocab: [{ word: 'morning', phonetic: '/ˈmɔːrnɪŋ/', mn: 'өглөө' }, { word: 'driver', phonetic: '/ˈdraɪvər/', mn: 'жолооч' }, { word: 'friendly', phonetic: '/ˈfrendli/', mn: 'найрсаг' }, { word: 'school', phonetic: '/skuːl/', mn: 'сургууль' }],
+        text: 'Every morning at eight, I wait for the yellow bus. It takes me and my friends to school. The driver is very friendly and always says hello. I sit near the window and look at the trees.',
+        quiz: [
+          { q: 'What color is the bus?', options: ['Blue', 'Yellow', 'Green'], answer: 1, exp: 'Шар автобус.' },
+          { q: 'What time?', options: ['Seven', 'Eight', 'Nine'], answer: 1, exp: '8 цагт.' },
+          { q: 'Where does the student sit?', options: ['Near the window', 'At the back', 'At the front'], answer: 0, exp: 'Цонхны дэргэд.' }
+        ],
+        dictation: ['Every morning I wait for the yellow bus.', 'The driver is very friendly.']
+      },
+      { id: 'la1-4', level: 'Low A1', emoji: '🌧️', title: 'A Rainy Day', titleMn: 'Бороотой өдөр',
+        vocab: [{ word: 'rain', phonetic: '/reɪn/', mn: 'бороо' }, { word: 'umbrella', phonetic: '/ʌmˈbrelə/', mn: 'шүхэр' }, { word: 'boots', phonetic: '/buːts/', mn: 'гутал' }, { word: 'warm', phonetic: '/wɔːrm/', mn: 'дулаан' }],
+        text: 'Today it is raining outside. I take my blue umbrella and my yellow boots. My mom makes a warm cup of tea. I like to read books when the rain hits the window.',
+        quiz: [
+          { q: 'Weather today?', options: ['Sunny', 'Rainy', 'Snowy'], answer: 1, exp: 'Бороотой.' },
+          { q: 'Umbrella color?', options: ['Red', 'Yellow', 'Blue'], answer: 2, exp: 'Цэнхэр.' },
+          { q: 'Indoor activity?', options: ['Reads books', 'Sleeps', 'Cooks'], answer: 0, exp: 'Ном уншдаг.' }
+        ],
+        dictation: ['Today it is raining outside.', 'My mom makes a warm cup of tea.']
+      },
+      { id: 'la1-5', level: 'Low A1', emoji: '👨‍👩‍👧', title: 'My Happy Family', titleMn: 'Миний гэр бүл',
+        vocab: [{ word: 'family', phonetic: '/ˈfæməli/', mn: 'гэр бүл' }, { word: 'cook', phonetic: '/kʊk/', mn: 'хоол хийх' }, { word: 'sister', phonetic: '/ˈsɪstər/', mn: 'дүү/эгч' }, { word: 'dinner', phonetic: '/ˈdɪnər/', mn: 'оройн хоол' }],
+        text: 'There are four people in my family: Dad, Mom, my sister, and me. Dad can cook delicious soup. My sister likes to draw flowers. We eat dinner together every evening.',
+        quiz: [
+          { q: 'How many people?', options: ['Three', 'Four', 'Five'], answer: 1, exp: '4 хүн.' },
+          { q: 'Who cooks soup?', options: ['Mom', 'Dad', 'Sister'], answer: 1, exp: 'Аав.' },
+          { q: 'Sister likes to?', options: ['Draw flowers', 'Sing', 'Run'], answer: 0, exp: 'Цэцэг зурдаг.' }
+        ],
+        dictation: ['There are four people in my family.', 'We eat dinner together every evening.']
+      },
+      { id: 'la1-6', level: 'Low A1', emoji: '⚽', title: 'Playing Soccer', titleMn: 'Хөлбөмбөг',
+        vocab: [{ word: 'park', phonetic: '/pɑːrk/', mn: 'цэцэрлэг' }, { word: 'kick', phonetic: '/kɪk/', mn: 'өшиглөх' }, { word: 'fast', phonetic: '/fæst/', mn: 'хурдан' }, { word: 'happy', phonetic: '/ˈhæpi/', mn: 'баяртай' }],
+        text: 'On Saturday, I go to the park with my friends. We play soccer on the green grass. I kick the ball very fast. Everyone runs and laughs. We are very happy after the game.',
+        quiz: [
+          { q: 'When?', options: ['Monday', 'Saturday', 'Tuesday'], answer: 1, exp: 'Бямба гарагт.' },
+          { q: 'Sport?', options: ['Tennis', 'Golf', 'Soccer'], answer: 2, exp: 'Хөлбөмбөг.' },
+          { q: 'Feeling after?', options: ['Happy', 'Sad', 'Tired'], answer: 0, exp: 'Баяртай.' }
+        ],
+        dictation: ['We play soccer on the green grass.', 'I kick the ball very fast.']
+      },
+      { id: 'la1-7', level: 'Low A1', emoji: '🐕', title: 'Buddy the Dog', titleMn: 'Нохой Бадди',
+        vocab: [{ word: 'dog', phonetic: '/dɔːɡ/', mn: 'нохой' }, { word: 'run', phonetic: '/rʌn/', mn: 'гүйх' }, { word: 'tail', phonetic: '/teɪl/', mn: 'сүүл' }, { word: 'water', phonetic: '/ˈwɔːtər/', mn: 'ус' }],
+        text: 'Buddy is a big brown dog. He loves to run in the yard. When I come home from school, he wags his tail. I give him fresh water and food. Buddy is my best friend.',
+        quiz: [
+          { q: 'Color?', options: ['Black', 'Brown', 'White'], answer: 1, exp: 'Бор.' },
+          { q: 'Action at home?', options: ['Barks', 'Wags his tail', 'Sleeps'], answer: 1, exp: 'Сүүлээ хөдөлгөдөг.' },
+          { q: 'Who is Buddy?', options: ['Cat', 'Bird', 'Best friend dog'], answer: 2, exp: 'Найз нохой.' }
+        ],
+        dictation: ['Buddy is a big brown dog.', 'He loves to run in the yard.']
+      },
+      { id: 'la1-8', level: 'Low A1', emoji: '🌻', title: 'Sunflowers', titleMn: 'Наранцэцэг',
+        vocab: [{ word: 'garden', phonetic: '/ˈɡɑːrdn/', mn: 'цэцэрлэг' }, { word: 'tall', phonetic: '/tɔːl/', mn: 'өндөр' }, { word: 'sun', phonetic: '/sʌn/', mn: 'нар' }, { word: 'grow', phonetic: '/ɡroʊ/', mn: 'ургах' }],
+        text: 'Grandma has a nice garden behind her house. She grows tall yellow sunflowers there. Every day, the flowers turn to face the sun. Bees fly around the garden.',
+        quiz: [
+          { q: 'Where is the garden?', options: ['Behind house', 'At school', 'In town'], answer: 0, exp: 'Байшингийн ард.' },
+          { q: 'Color?', options: ['Pink', 'Yellow', 'Blue'], answer: 1, exp: 'Шар.' },
+          { q: 'Insects?', options: ['Ants', 'Bees', 'Flies'], answer: 1, exp: 'Зөгийнүүд.' }
+        ],
+        dictation: ['She grows tall yellow sunflowers there.', 'The flowers turn to face the sun.']
+      },
+      { id: 'la1-9', level: 'Low A1', emoji: '✏️', title: 'My School Bag', titleMn: 'Миний цүнх',
+        vocab: [{ word: 'bag', phonetic: '/bæɡ/', mn: 'цүнх' }, { word: 'notebook', phonetic: '/ˈnoʊtbʊk/', mn: 'дэвтэр' }, { word: 'pencil', phonetic: '/ˈpensl/', mn: 'харандаа' }, { word: 'clean', phonetic: '/kliːn/', mn: 'цэвэр' }],
+        text: 'I have a green school bag. Inside my bag, there are three books and two notebooks. I also keep a blue pencil. Every night, I pack my bag so it is clean.',
+        quiz: [
+          { q: 'Bag color?', options: ['Green', 'Black', 'Red'], answer: 0, exp: 'Ногоон.' },
+          { q: 'Books count?', options: ['One', 'Two', 'Three'], answer: 2, exp: '3 ном.' },
+          { q: 'When packed?', options: ['Morning', 'Every night', 'Noon'], answer: 1, exp: 'Орой бүр.' }
+        ],
+        dictation: ['I have a green school bag.', 'Every night I pack my bag.']
+      },
+      { id: 'la1-10', level: 'Low A1', emoji: '❄️', title: 'Winter Snow', titleMn: 'Өвлийн цас',
+        vocab: [{ word: 'winter', phonetic: '/ˈwɪntər/', mn: 'өвөл' }, { word: 'cold', phonetic: '/koʊld/', mn: 'хүйтэн' }, { word: 'hat', phonetic: '/hæt/', mn: 'малгай' }, { word: 'snowman', phonetic: '/ˈsnoʊmæn/', mn: 'цасан хүн' }],
+        text: 'Winter is very cold in Mongolia. White snow covers the streets and hills. I wear a thick coat and a warm hat. Today my brother and I made a big snowman.',
+        quiz: [
+          { q: 'Winter weather?', options: ['Hot', 'Cold', 'Warm'], answer: 1, exp: 'Хүйтэн.' },
+          { q: 'What covers streets?', options: ['Snow', 'Leaves', 'Sand'], answer: 0, exp: 'Цас.' },
+          { q: 'What did they make?', options: ['Cake', 'Snowman', 'Kite'], answer: 1, exp: 'Цасан хүн.' }
+        ],
+        dictation: ['Winter is very cold in Mongolia.', 'We made a big snowman.']
+      },
+
+      // A1 (10)
+      { id: 'a1-1', level: 'A1', emoji: '🥐', title: 'Breakfast Time', titleMn: 'Өглөөний цай',
+        vocab: [{ word: 'kitchen', phonetic: '/ˈkɪtʃɪn/', mn: 'гал тогоо' }, { word: 'bread', phonetic: '/bred/', mn: 'талх' }, { word: 'egg', phonetic: '/eɡ/', mn: 'өндөг' }, { word: 'energy', phonetic: '/ˈenərdʒi/', mn: 'эрч хүч' }],
+        text: 'At seven o’clock every morning, I go to the kitchen. My father prepares toasted bread, eggs, and orange juice. A good breakfast gives me energy for all my morning classes.',
+        quiz: [
+          { q: 'Time?', options: ['6:00', '7:00', '8:00'], answer: 1, exp: '7 цагт.' },
+          { q: 'Who prepares?', options: ['Father', 'Grandma', 'Sister'], answer: 0, exp: 'Аав.' },
+          { q: 'Benefit?', options: ['Sleep', 'Energy', 'Height'], answer: 1, exp: 'Эрч хүч өгдөг.' }
+        ],
+        dictation: ['My father prepares toasted bread and eggs.', 'A good breakfast gives me energy.']
+      },
+      { id: 'a1-2', level: 'A1', emoji: '📚', title: 'School Library', titleMn: 'Номын сан',
+        vocab: [{ word: 'quiet', phonetic: '/ˈkwaɪət/', mn: 'чимээгүй' }, { word: 'shelf', phonetic: '/ʃelf/', mn: 'тавиур' }, { word: 'story', phonetic: '/ˈstɔːri/', mn: 'түүх' }, { word: 'borrow', phonetic: '/ˈbɑːroʊ/', mn: 'зээлэх' }],
+        text: 'Our school library is a quiet and bright room on the second floor. Every Tuesday, I visit the library to borrow an English story book. Reading helps me learn new words.',
+        quiz: [
+          { q: 'Floor?', options: ['First', 'Second', 'Third'], answer: 1, exp: '2-р давхар.' },
+          { q: 'Day?', options: ['Monday', 'Tuesday', 'Friday'], answer: 1, exp: 'Мягмар.' },
+          { q: 'Helps with?', options: ['New words', 'Running', 'Cooking'], answer: 0, exp: 'Шинэ үг сурахад.' }
+        ],
+        dictation: ['Our school library is quiet and bright.', 'Reading helps me learn new words.']
+      },
+      { id: 'a1-3', level: 'A1', emoji: '🎂', title: 'Sarah’s Birthday', titleMn: 'Сарагийн төрсөн өдөр',
+        vocab: [{ word: 'invite', phonetic: '/ɪnˈvaɪt/', mn: 'урих' }, { word: 'candle', phonetic: '/ˈkændl/', mn: 'лаа' }, { word: 'wish', phonetic: '/wɪʃ/', mn: 'хүсэл' }, { word: 'gift', phonetic: '/ɡɪft/', mn: 'бэлэг' }],
+        text: 'Last Sunday was Sarah’s tenth birthday. She invited eight classmates to her house. Her mom brought a chocolate cake with ten candles. Sarah made a wish and blew them out.',
+        quiz: [
+          { q: 'Age?', options: ['Eight', 'Ten', 'Twelve'], answer: 1, exp: '10 нас.' },
+          { q: 'Guests?', options: ['Five', 'Eight', 'Ten'], answer: 1, exp: '8 найз.' },
+          { q: 'Cake?', options: ['Vanilla', 'Fruit', 'Chocolate'], answer: 2, exp: 'Шоколадтай.' }
+        ],
+        dictation: ['She invited eight classmates.', 'Sarah made a wish and blew out the candles.']
+      },
+      { id: 'a1-4', level: 'A1', emoji: '🚴', title: 'Riding My Bicycle', titleMn: 'Дугуй унах нь',
+        vocab: [{ word: 'bicycle', phonetic: '/ˈbaɪsɪkl/', mn: 'дугуй' }, { word: 'helmet', phonetic: '/ˈhelmɪt/', mn: 'малгай' }, { word: 'bridge', phonetic: '/brɪdʒ/', mn: 'гүүр' }, { word: 'river', phonetic: '/ˈrɪvər/', mn: 'гол' }],
+        text: 'In summer, I ride my bicycle along the river path. I always wear my red helmet. On the wooden bridge, I watch ducks swimming. The cool wind feels great.',
+        quiz: [
+          { q: 'Wears?', options: ['Scarf', 'Red helmet', 'Boots'], answer: 1, exp: 'Улаан малгай.' },
+          { q: 'In river?', options: ['Fish', 'Ducks', 'Frogs'], answer: 1, exp: 'Нугасууд.' },
+          { q: 'Season?', options: ['Winter', 'Summer', 'Autumn'], answer: 1, exp: 'Зун.' }
+        ],
+        dictation: ['I always wear my red helmet.', 'The cool wind feels great.']
+      },
+      { id: 'a1-5', level: 'A1', emoji: '🐎', title: 'Countryside Trip', titleMn: 'Хөдөө аялсан нь',
+        vocab: [{ word: 'countryside', phonetic: '/ˈkʌntrisaɪd/', mn: 'хөдөө' }, { word: 'horse', phonetic: '/hɔːrs/', mn: 'морь' }, { word: 'fresh', phonetic: '/freʃ/', mn: 'цэнгэг' }, { word: 'star', phonetic: '/stɑːr/', mn: 'од' }],
+        text: 'Last July, my family drove to the countryside to visit grandparents. I learned to ride a gentle horse with grandfather. At night, we saw thousands of bright stars.',
+        quiz: [
+          { q: 'Visited?', options: ['Friends', 'Grandparents', 'Teachers'], answer: 1, exp: 'Өвөө эмээ.' },
+          { q: 'Learned?', options: ['Swim', 'Ride a horse', 'Cook'], answer: 1, exp: 'Морь унах.' },
+          { q: 'Night sky?', options: ['Planes', 'Bright stars', 'Clouds'], answer: 1, exp: 'Олон од.' }
+        ],
+        dictation: ['The air was very fresh.', 'We saw thousands of bright stars.']
+      },
+      { id: 'a1-6', level: 'A1', emoji: '🎨', title: 'Art Class', titleMn: 'Зургийн хичээл',
+        vocab: [{ word: 'paint', phonetic: '/peɪnt/', mn: 'зурах' }, { word: 'brush', phonetic: '/brʌʃ/', mn: 'бийр' }, { word: 'mountain', phonetic: '/ˈmaʊntən/', mn: 'уул' }, { word: 'proud', phonetic: '/praʊd/', mn: 'бахархалтай' }],
+        text: 'Every Wednesday, we use watercolors and brushes. Yesterday, I painted a blue sky and a tall mountain. My teacher put my picture on the wall. I felt proud.',
+        quiz: [
+          { q: 'Day?', options: ['Monday', 'Wednesday', 'Friday'], answer: 1, exp: 'Лхагва.' },
+          { q: 'Painted?', options: ['City', 'Mountain and sky', 'Dog'], answer: 1, exp: 'Уул, тэнгэр.' },
+          { q: 'Where?', options: ['Box', 'Classroom wall', 'Floor'], answer: 1, exp: 'Ханан дээр.' }
+        ],
+        dictation: ['Art is my favorite subject.', 'My teacher put it on the wall.']
+      },
+      { id: 'a1-7', level: 'A1', emoji: '🛒', title: 'Helping at Home', titleMn: 'Гэртээ туслах',
+        vocab: [{ word: 'clean', phonetic: '/kliːn/', mn: 'цэвэрлэх' }, { word: 'table', phonetic: '/ˈteɪbl/', mn: 'ширээ' }, { word: 'wash', phonetic: '/wɑːʃ/', mn: 'угаах' }, { word: 'together', phonetic: '/təˈɡeðər/', mn: 'хамтдаа' }],
+        text: 'On weekends, I clean my desk and set the table. After lunch, my sister and I wash the dishes together. Helping keeps our house tidy.',
+        quiz: [
+          { q: 'First step?', options: ['Cleans desk', 'TV', 'Sleep'], answer: 0, exp: 'Ширээ цэвэрлэнэ.' },
+          { q: 'Washes dishes?', options: ['Mom', 'Child & sister', 'Dad'], answer: 1, exp: 'Дүүтэйгээ хамт.' },
+          { q: 'Result?', options: ['Tidy house', 'Money', 'Noise'], answer: 0, exp: 'Цэвэр гэр.' }
+        ],
+        dictation: ['I clean my desk on weekends.', 'We wash the dishes together.']
+      },
+      { id: 'a1-8', level: 'A1', emoji: '🦁', title: 'At the Zoo', titleMn: 'Амьтны хүрээлэнд',
+        vocab: [{ word: 'giraffe', phonetic: '/dʒəˈræf/', mn: 'анааш' }, { word: 'neck', phonetic: '/nek/', mn: 'хүзүү' }, { word: 'monkey', phonetic: '/ˈmʌŋki/', mn: 'сармагчин' }, { word: 'photo', phonetic: '/ˈfoʊtoʊ/', mn: 'зураг' }],
+        text: 'Our class visited the zoo. Tall giraffes ate green leaves. Monkeys jumped and ate bananas. Our teacher took a group photo near the lions.',
+        quiz: [
+          { q: 'Giraffes ate?', options: ['Meat', 'Green leaves', 'Fish'], answer: 1, exp: 'Ногоон навч.' },
+          { q: 'Monkeys did?', options: ['Slept', 'Jumped & ate', 'Swam'], answer: 1, exp: 'Үсэрч идсэн.' },
+          { q: 'Photo spot?', options: ['Near lions', 'Gate', 'Bus'], answer: 0, exp: 'Арслангийн дэргэд.' }
+        ],
+        dictation: ['Tall giraffes ate green leaves.', 'We took a photo near the lions.']
+      },
+      { id: 'a1-9', level: 'A1', emoji: '⏰', title: 'Daily English', titleMn: 'Өдөр тутмын англи хэл',
+        vocab: [{ word: 'practice', phonetic: '/ˈpræktɪs/', mn: 'дадлага' }, { word: 'minute', phonetic: '/ˈmɪnɪt/', mn: 'минут' }, { word: 'listen', phonetic: '/ˈlɪsn/', mn: 'сонсох' }, { word: 'better', phonetic: '/ˈbetər/', mn: 'илүү сайн' }],
+        text: 'Every afternoon, Anujin reads short stories for twenty minutes. She listens carefully and repeats aloud. Her reading is getting better.',
+        quiz: [
+          { q: 'Time?', options: ['5 min', '20 min', '2 hours'], answer: 1, exp: '20 минут.' },
+          { q: 'After listening?', options: ['Repeats aloud', 'Closes book', 'Draws'], answer: 0, exp: 'Чангаар давтдаг.' },
+          { q: 'Improving?', options: ['Cooking', 'Reading', 'Running'], answer: 1, exp: 'Унших чадвар.' }
+        ],
+        dictation: ['She reads short stories every day.', 'Her reading is getting better.']
+      },
+      { id: 'a1-10', level: 'A1', emoji: '🍜', title: 'Lunch Break', titleMn: 'Өдрийн цай',
+        vocab: [{ word: 'cafeteria', phonetic: '/ˌkæfəˈtɪriə/', mn: 'цайны газар' }, { word: 'soup', phonetic: '/suːp/', mn: 'шөл' }, { word: 'share', phonetic: '/ʃer/', mn: 'хуваалцах' }, { word: 'laugh', phonetic: '/læf/', mn: 'инээх' }],
+        text: 'At twelve, everyone goes to the cafeteria. Today we have hot noodle soup and bread. We share jokes and laugh together.',
+        quiz: [
+          { q: 'Bell time?', options: ['11:00', '12:00', '1:00'], answer: 1, exp: '12 цаг.' },
+          { q: 'Food?', options: ['Pizza', 'Noodle soup', 'Sushi'], answer: 1, exp: 'Гоймонтой шөл.' },
+          { q: 'Activity?', options: ['Share jokes', 'Sleep', 'Test'], answer: 0, exp: 'Онигоо ярьдаг.' }
+        ],
+        dictation: ['We have hot noodle soup.', 'We share jokes and laugh.']
+      },
+
+      // Low A2 (10)
+      { id: 'la2-1', level: 'Low A2', emoji: '🌍', title: 'Protecting Our Planet', titleMn: 'Дэлхийгээ хамгаалах',
+        vocab: [{ word: 'recycle', phonetic: '/ˌriːˈsaɪkl/', mn: 'дахин боловсруулах' }, { word: 'plastic', phonetic: '/ˈplæstɪk/', mn: 'хуванцар' }, { word: 'electricity', phonetic: '/ɪˌlekˈtrɪsəti/', mn: 'цахилгаан' }, { word: 'future', phonetic: '/ˈfjuːtʃər/', mn: 'ирээдүй' }],
+        text: 'We can turn off lights to save electricity. Using cloth bags reduces plastic waste. If we recycle paper and bottles, our cities stay clean for the future.',
+        quiz: [
+          { q: 'Save electricity?', options: ['Keep lights on', 'Turn off lights', 'Buy lamps'], answer: 1, exp: 'Гэрэл унтраах.' },
+          { q: 'Instead of plastic?', options: ['Cloth bags', 'More plastic', 'Paper'], answer: 0, exp: 'Даавуун уут.' },
+          { q: 'Recycle result?', options: ['Clean cities', 'Less water', 'More trash'], answer: 0, exp: 'Цэвэр хот.' }
+        ],
+        dictation: ['We turn off lights to save electricity.', 'Recycle keeps our cities clean.']
+      },
+      { id: 'la2-2', level: 'Low A2', emoji: '🤖', title: 'First Robot Project', titleMn: 'Робот төсөл',
+        vocab: [{ word: 'club', phonetic: '/klʌb/', mn: 'клуб' }, { word: 'build', phonetic: '/bɪld/', mn: 'угсрах' }, { word: 'mistake', phonetic: '/mɪˈsteɪk/', mn: 'алдаа' }, { word: 'excited', phonetic: '/ɪkˈsaɪtɪd/', mn: 'догдолсон' }],
+        text: 'In science club, our team built a robot to follow a black line. We fixed wire mistakes patiently and felt excited when it moved.',
+        quiz: [
+          { q: 'Club?', options: ['Music', 'Science', 'Chess'], answer: 1, exp: 'Шинжлэх ухаан.' },
+          { q: 'Robot task?', options: ['Fly', 'Follow black line', 'Cook'], answer: 1, exp: 'Хар зураас дагах.' },
+          { q: 'How fixed?', options: ['Quit', 'Patiently', 'Ignored'], answer: 1, exp: 'Тэвчээртэй.' }
+        ],
+        dictation: ['Our team built a small robot.', 'We fixed our mistakes patiently.']
+      },
+      { id: 'la2-3', level: 'Low A2', emoji: '🏔️', title: 'Bogd Khan Hike', titleMn: 'Богд хан уулын алхалт',
+        vocab: [{ word: 'hike', phonetic: '/haɪk/', mn: 'алхалт' }, { word: 'backpack', phonetic: '/ˈbækpæk/', mn: 'үүргэвч' }, { word: 'view', phonetic: '/vjuː/', mn: 'үзэмж' }, { word: 'nature', phonetic: '/ˈneɪtʃər/', mn: 'байгаль' }],
+        text: 'On Sunday morning, we hiked Bogd Khan Mountain. Birds sang in the pine trees. From the top, the view of Ulaanbaatar looked amazing.',
+        quiz: [
+          { q: 'Heard?', options: ['Cars', 'Birds singing', 'Dogs'], answer: 1, exp: 'Шувууд.' },
+          { q: 'Top view?', options: ['Ocean', 'Ulaanbaatar', 'Desert'], answer: 1, exp: 'Улаанбаатар.' },
+          { q: 'When?', options: ['Sunday', 'Monday', 'Friday'], answer: 0, exp: 'Ням гараг.' }
+        ],
+        dictation: ['Birds sang in the pine trees.', 'The view looked amazing.']
+      },
+      { id: 'la2-4', level: 'Low A2', emoji: '🎻', title: 'Horsehead Fiddle', titleMn: 'Морин хуур',
+        vocab: [{ word: 'instrument', phonetic: '/ˈɪnstrəmənt/', mn: 'хөгжмийн зэмсэг' }, { word: 'traditional', phonetic: '/trəˈdɪʃənl/', mn: 'уламжлалт' }, { word: 'sound', phonetic: '/saʊnd/', mn: 'авиа' }, { word: 'culture', phonetic: '/ˈkʌltʃər/', mn: 'соёл' }],
+        text: 'The morin khuur is a traditional Mongolian instrument with two strings and a carved horse head. Students learn it to keep culture alive.',
+        quiz: [
+          { q: 'Strings?', options: ['Two', 'Four', 'Six'], answer: 0, exp: 'Хоёр чавхдас.' },
+          { q: 'Top carving?', options: ['Bird', 'Horse head', 'Flower'], answer: 1, exp: 'Морины толгой.' },
+          { q: 'Purpose?', options: ['Keep culture alive', 'Sports', 'Sleep'], answer: 0, exp: 'Соёлоо хадгалах.' }
+        ],
+        dictation: ['It is a traditional Mongolian instrument.', 'Students keep our culture alive.']
+      },
+      { id: 'la2-5', level: 'Low A2', emoji: '🥗', title: 'Healthy Habits', titleMn: 'Эрүүл дадал',
+        vocab: [{ word: 'healthy', phonetic: '/ˈhelθi/', mn: 'эрүүл' }, { word: 'exercise', phonetic: '/ˈeksərsaɪz/', mn: 'дасгал' }, { word: 'sleep', phonetic: '/sliːp/', mn: 'нойр' }, { word: 'focus', phonetic: '/ˈfoʊkəs/', mn: 'төвлөрөх' }],
+        text: 'Eight hours of sleep rests the brain. Vegetables and water keep the body strong. Thirty minutes of exercise helps you focus in class.',
+        quiz: [
+          { q: 'Sleep?', options: ['4h', '8h', '12h'], answer: 1, exp: '8 цаг.' },
+          { q: 'Body strong?', options: ['Candy', 'Vegetables & water', 'Soda'], answer: 1, exp: 'Ногоо, ус.' },
+          { q: 'Exercise helps?', options: ['Focus', 'Sleepiness', 'Forget'], answer: 0, exp: 'Төвлөрөхөд.' }
+        ],
+        dictation: ['Sleep rests your brain.', 'Exercise helps you focus in class.']
+      },
+      { id: 'la2-6', level: 'Low A2', emoji: '✈️', title: 'Visiting a New City', titleMn: 'Шинэ хот',
+        vocab: [{ word: 'airport', phonetic: '/ˈerpɔːrt/', mn: 'буудал' }, { word: 'museum', phonetic: '/mjuˈziːəm/', mn: 'музей' }, { word: 'map', phonetic: '/mæp/', mn: 'газрын зураг' }, { word: 'polite', phonetic: '/pəˈlaɪt/', mn: 'эелдэг' }],
+        text: 'We traveled by plane and took a fast train to the hotel. Using a map, we visited the history museum. Local people were polite and helpful.',
+        quiz: [
+          { q: 'Travelled by?', options: ['Bus', 'Plane', 'Bike'], answer: 1, exp: 'Онгоц.' },
+          { q: 'Used?', options: ['Map', 'Book', 'Ball'], answer: 0, exp: 'Газрын зураг.' },
+          { q: 'Locals?', options: ['Rude', 'Polite', 'Busy'], answer: 1, exp: 'Эелдэг.' }
+        ],
+        dictation: ['We took a fast train.', 'Local people were very polite.']
+      },
+      { id: 'la2-7', level: 'Low A2', emoji: '💡', title: 'A Clever Idea', titleMn: 'Ухаалаг санаа',
+        vocab: [{ word: 'neighbor', phonetic: '/ˈneɪbər/', mn: 'хөрш' }, { word: 'forget', phonetic: '/fərˈɡet/', mn: 'мартах' }, { word: 'idea', phonetic: '/aɪˈdiːə/', mn: 'санаа' }, { word: 'note', phonetic: '/noʊt/', mn: 'тэмдэглэл' }],
+        text: 'Temuulen wrote a checklist on a yellow note and stuck it on his door. Since then, he has never forgotten his homework.',
+        quiz: [
+          { q: 'Forgot?', options: ['Shoes', 'Homework', 'Lunch'], answer: 1, exp: 'Даалгавар.' },
+          { q: 'Note spot?', options: ['Bed', 'Door', 'Kitchen'], answer: 1, exp: 'Хаалган дээр.' },
+          { q: 'Worked?', options: ['Yes', 'No', 'Once'], answer: 0, exp: 'Тийм.' }
+        ],
+        dictation: ['He had a clever idea.', 'He never forgot his homework again.']
+      },
+      { id: 'la2-8', level: 'Low A2', emoji: '📖', title: 'Power of Reading', titleMn: 'Уншихын хүч',
+        vocab: [{ word: 'imagination', phonetic: '/ɪˌmædʒɪˈneɪʃn/', mn: 'төсөөлөл' }, { word: 'adventure', phonetic: '/ədˈventʃər/', mn: 'адал явдал' }, { word: 'character', phonetic: '/ˈkærəktər/', mn: 'дүр' }, { word: 'world', phonetic: '/wɜːrld/', mn: 'ертөнц' }],
+        text: 'Reading opens a door to another world. It grows your imagination and teaches you to understand other people’s feelings.',
+        quiz: [
+          { q: 'Reading is like?', options: ['A door', 'A race', 'Rain'], answer: 0, exp: 'Хаалга.' },
+          { q: 'Grows?', options: ['Height', 'Imagination', 'House'], answer: 1, exp: 'Төсөөлөл.' },
+          { q: 'Teaches?', options: ['Empathy', 'Driving', 'Baking'], answer: 0, exp: 'Бусдыг ойлгох.' }
+        ],
+        dictation: ['Reading grows your imagination.', 'Books open another world.']
+      },
+      { id: 'la2-9', level: 'Low A2', emoji: '🐝', title: 'Important Bees', titleMn: 'Чухал зөгийнүүд',
+        vocab: [{ word: 'important', phonetic: '/ɪmˈpɔːrtnt/', mn: 'чухал' }, { word: 'honey', phonetic: '/ˈhʌni/', mn: 'зөгийн бал' }, { word: 'plant', phonetic: '/plænt/', mn: 'ургамал' }, { word: 'protect', phonetic: '/prəˈtekt/', mn: 'хамгаалах' }],
+        text: 'Bees help plants grow fruits and make golden honey. Planting more flowers helps protect bees.',
+        quiz: [
+          { q: 'Bees help grow?', options: ['Rocks', 'Fruits', 'Plastic'], answer: 1, exp: 'Жимс.' },
+          { q: 'They make?', options: ['Sugar', 'Honey', 'Salt'], answer: 1, exp: 'Зөгийн бал.' },
+          { q: 'How protect?', options: ['Plant flowers', 'Cut trees', 'Drive'], answer: 0, exp: 'Цэцэг тарих.' }
+        ],
+        dictation: ['Bees make golden honey.', 'Plant flowers to protect bees.']
+      },
+      { id: 'la2-10', level: 'Low A2', emoji: '🎓', title: 'Teamwork Wins', titleMn: 'Багийн ажиллагаа',
+        vocab: [{ word: 'teamwork', phonetic: '/ˈtiːmwɜːrk/', mn: 'багийн ажил' }, { word: 'pass', phonetic: '/pæs/', mn: 'дамжуулах' }, { word: 'trust', phonetic: '/trʌst/', mn: 'итгэх' }, { word: 'celebrate', phonetic: '/ˈselɪbreɪt/', mn: 'тэмдэглэх' }],
+        text: 'Our coach reminded us to pass the ball and trust each other. Working as a team, we won the basketball game.',
+        quiz: [
+          { q: 'Coach said?', options: ['Run', 'Pass & trust', 'Stop'], answer: 1, exp: 'Дамжуулж, итгэ.' },
+          { q: 'Result?', options: ['Won game', 'Lost', 'Cancelled'], answer: 0, exp: 'Ялсан.' },
+          { q: 'Sport?', options: ['Soccer', 'Basketball', 'Tennis'], answer: 1, exp: 'Сагсан бөмбөг.' }
+        ],
+        dictation: ['Pass the ball and trust each other.', 'Teamwork won the game.']
+      }
+    ];
+
+    // =========================================================================
+    // 2. GAMIFICATION
+    // =========================================================================
+    const TITLES = [
+      { minStars: 0, name: 'Эхлэн уншигч', icon: '🌱', desc: 'Анхны алхамдаа орсон сурагч.' },
+      { minStars: 15, name: 'Идэвхтэй уншигч', icon: '📘', desc: '15+ од цуглуулсан.' },
+      { minStars: 35, name: 'Үгийн баялагч', icon: '✨', desc: '35+ од цуглуулсан.' },
+      { minStars: 65, name: 'Аварга уншигч', icon: '👑', desc: '65+ од цуглуулсан.' },
+      { minStars: 95, name: 'Алтан одтой уншигч', icon: '🏆', desc: '95+ од цуглуулсан.' }
+    ];
+
+    const MEDALS = [
+      { id: 'first', name: 'Анхны эх', icon: '🥉', tier: 'Хүрэл медаль', check: s => s.completed >= 1 },
+      { id: 'five', name: '5 эх уншсан', icon: '🥈', tier: 'Мөнгө медаль', check: s => s.completed >= 5 },
+      { id: 'ten', name: '10 эх дуусгасан', icon: '🥇', tier: 'Алт медаль', check: s => s.completed >= 10 },
+      { id: 'dict', name: 'Шилдэг цээж бичиг', icon: '✍️', tier: 'Алт медаль', check: s => s.perfectDictation >= 1 },
+      { id: 'level1', name: 'Low A1 мастер', icon: '💎', tier: 'Эрдэнийн медаль', check: s => s.lowA1Done >= 10 },
+      { id: 'all', name: '30 эх бүрэн', icon: '👑', tier: 'Домогт медаль', check: s => s.completed >= 30 }
+    ];
+
+    function getTitle(stars) {
+      let cur = TITLES[0];
+      for (const t of TITLES) if (stars >= t.minStars) cur = t;
+      return cur;
+    }
+
+    function computeStudentStats(student) {
+      const p = student.progress || {};
+      let stars = 0, completed = 0, quizSum = 0, quizCnt = 0, dictSum = 0, dictCnt = 0, perfectDictation = 0, lowA1Done = 0;
+      for (const passage of PASSAGES) {
+        const rec = p[passage.id];
+        if (!rec) continue;
+        stars += rec.stars || 0;
+        if (rec.quizDone) { quizSum += rec.quizPct || 0; quizCnt++; }
+        if (rec.dictationDone) { dictSum += rec.dictPct || 0; dictCnt++; if ((rec.dictPct || 0) >= 90) perfectDictation++; }
+        if (rec.read && rec.quizDone) { completed++; if (passage.level === 'Low A1') lowA1Done++; }
+      }
+      const stat = { stars, completed, avgQuiz: quizCnt ? Math.round(quizSum / quizCnt) : 0, avgDict: dictCnt ? Math.round(dictSum / dictCnt) : 0, perfectDictation, lowA1Done };
+      stat.medals = MEDALS.filter(m => m.check(stat));
+      stat.title = getTitle(stars);
+      return stat;
+    }
+
+    // =========================================================================
+    // 3. STORAGE & DEMO DATA
+    // =========================================================================
+    const DB_KEY = 'unshlagyn_ertonts_v2';
+
+    function getSeedDB() {
+      return {
+        teachers: [{ id: 't-demo', name: 'Б. Оюунчимэг', school: 'УБ 1-р сургууль', email: 'bagsh@surguuli.mn', pass: '1234' }],
+        classes: [{ code: 'ENG-2026', name: '6А анги', level: 'Low A1 - A1', teacherId: 't-demo' }],
+        students: [
+          {
+            id: 's-demo', username: 'temuulen', pass: '1234', name: 'Б. Тэмүүлэн', classCode: 'ENG-2026',
+            progress: {
+              'la1-1': { vocab: true, read: true, quizDone: true, quizPct: 100, dictationDone: true, dictPct: 95, stars: 4 },
+              'la1-2': { vocab: true, read: true, quizDone: true, quizPct: 100, dictationDone: false, dictPct: 0, stars: 3 }
+            }
+          },
+          {
+            id: 's-2', username: 'anujin', pass: '1234', name: 'О. Анужин', classCode: 'ENG-2026',
+            progress: {
+              'la1-1': { vocab: true, read: true, quizDone: true, quizPct: 100, dictationDone: true, dictPct: 100, stars: 4 },
+              'la1-2': { vocab: true, read: true, quizDone: true, quizPct: 100, dictationDone: true, dictPct: 90, stars: 4 }
+            }
+          }
+        ]
+      };
+    }
+
+    const SUPABASE_URL = "https://kdijjzfapavjroofukb.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_poHCNXI0BxD4sRDXJ4-gNw_f9y-HeJU";
+    const sb = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (
+            parsed &&
+            Array.isArray(parsed.teachers) &&
+            Array.isArray(parsed.classes) &&
+            Array.isArray(parsed.students)
+          ) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      const seed = getSeedDB();
+      try {
+        localStorage.setItem(DB_KEY, JSON.stringify(seed));
+      } catch (e) {}
+      return seed;
+    }
+
+    let DB = loadDB();
+
+    function saveDB() {
+      try {
+        localStorage.setItem(DB_KEY, JSON.stringify(DB));
+      } catch (e) {}
+      syncClassesToSupabase();
+    }
+
+    async function syncClassesToSupabase() {
+      if (!sb || !Array.isArray(DB.classes)) return;
+      try {
+        const { data: authData } = await sb.auth.getUser();
+        const user = authData?.user;
+        if (!user) return;
+
+        const rows = DB.classes
+          .filter((c) => c && c.code)
+          .map((c) => ({
+            teacher_id: user.id,
+            name: String(c.name || "Анги").trim(),
+            code: String(c.code).trim().toUpperCase(),
+          }));
+
+        if (rows.length > 0) {
+          await sb.from("classes").upsert(rows, { onConflict: "code" });
+        }
+      } catch (e) {}
+    }
+
+    async function hydrateDBFromSupabase() {
+      if (!sb) return;
+      try {
+        const [{ data: classesData }, { data: studentsData }] = await Promise.all([
+          sb.from("classes").select("*"),
+          sb.from("students").select("*"),
+        ]);
+
+        if (Array.isArray(classesData) && classesData.length > 0) {
+          const existingByCode = new Map(
+            (DB.classes || []).map((c) => [String(c.code || "").toUpperCase(), c])
+          );
+          for (const row of classesData) {
+            const code = String(row.code || "").toUpperCase();
+            const prev = existingByCode.get(code) || {};
+            existingByCode.set(code, {
+              ...prev,
+              id: row.id || prev.id,
+              name: row.name || prev.name,
+              level: row.level || prev.level || 'Low A1 - A1',
+              code,
+              teacherId: row.teacher_id || prev.teacherId,
+            });
+          }
+          DB.classes = Array.from(existingByCode.values());
+        }
+
+        if (Array.isArray(studentsData) && studentsData.length > 0) {
+          const existingByKey = new Map(
+            (DB.students || []).map((s) => [
+              `${String(s.classCode || s.class_code || "").toUpperCase()}::${String(s.username || "").toLowerCase()}`,
+              s,
+            ])
+          );
+          for (const row of studentsData) {
+            const classCode = String(row.class_code || row.classCode || "").toUpperCase();
+            const username = String(row.username || "").toLowerCase();
+            const key = `${classCode}::${username}`;
+            const prev = existingByKey.get(key) || {};
+            existingByKey.set(key, {
+              ...prev,
+              id: row.id || prev.id,
+              classCode,
+              name: row.full_name || prev.name || prev.fullName || row.username,
+              username: row.username || prev.username,
+              progress: prev.progress || {},
+            });
+          }
+          DB.students = Array.from(existingByKey.values());
+        }
+
+        try {
+          localStorage.setItem(DB_KEY, JSON.stringify(DB));
+        } catch (e) {}
+
+        if (typeof renderNavbar === "function") renderNavbar();
+      } catch (e) {}
+    }
+
+    hydrateDBFromSupabase();
+
+    function ensureDemoAccounts() {
+      const seed = getSeedDB();
+      if (!DB.teachers.some(t => t.id === 't-demo')) DB.teachers.unshift(seed.teachers[0]);
+      if (!DB.classes.some(c => c.code === 'ENG-2026')) DB.classes.unshift(seed.classes[0]);
+      if (!DB.students.some(s => s.id === 's-demo')) DB.students.unshift(seed.students[0]);
+      saveDB();
+    }
+
+    function resetDemoData() {
+      DB = getSeedDB();
+      saveDB();
+      currentUser = null;
+      selectedClassCode = 'ENG-2026';
+      showToast('Туршилтын өгөгдөл сэргээгдлээ! 🔄', 'info');
+      showView('view-landing');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `unshlagyn-ertonts-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Нөөц файл татагдлаа!', 'info');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.teachers || !parsed.classes || !parsed.students) throw new Error('Invalid format');
+          DB = parsed;
+          saveDB();
+          showToast('Нөөц өгөгдөл амжилттай сэргээгдлээ!');
+          showTeacherDashboard();
+        } catch {
+          showToast('JSON файлын бүтэц буруу байна.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    let currentUser = null;
+    let selectedClassCode = 'ENG-2026';
+    let currentLevel = 'Low A1';
+    let currentPassageId = null;
+    let speechSpeed = 1;
+    let authRole = 'student';
+    let authMode = 'login';
+
+    // =========================================================================
+    // 4. UI & AUDIO
+    // =========================================================================
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = { success: 'bg-emerald-600 text-white', info: 'bg-indigo-600 text-white', warn: 'bg-amber-400 text-slate-900', error: 'bg-rose-600 text-white' };
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl font-bold text-sm pointer-events-auto animate-pop`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function showView(id) {
+      stopAudio();
+      closeTooltip();
+      ['view-landing', 'view-teacher', 'view-student', 'view-reader'].forEach(v => document.getElementById(v).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      renderNavbar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goHome() {
+      if (!currentUser) return showView('view-landing');
+      return currentUser.role === 'teacher' ? showTeacherDashboard() : showStudentDashboard();
+    }
+
+    function renderNavbar() {
+      const nav = document.getElementById('nav-actions');
+      if (!currentUser) {
+        nav.innerHTML = `
+          <button onclick="openAuthModal('student')" class="text-xs sm:text-sm font-bold text-slate-700 hover:text-indigo-700 px-3 py-2 rounded-xl hover:bg-slate-100">Сурагч</button>
+          <button onclick="openAuthModal('teacher')" class="text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl shadow-sm">Багш нэвтрэх</button>
+        `;
+        return;
+      }
+      const userObj = currentUser.role === 'teacher' ? DB.teachers.find(t => t.id === currentUser.id) : DB.students.find(s => s.id === currentUser.id);
+      nav.innerHTML = `
+        <span class="hidden sm:inline text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full">${currentUser.role === 'teacher' ? '👩‍🏫' : '🎒'} ${userObj?.name || ''}</span>
+        <button onclick="logout()" class="text-xs sm:text-sm font-bold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl">Гарах</button>
+      `;
+    }
+
+    function logout() { currentUser = null; showToast('Гарлаа.', 'info'); showView('view-landing'); }
+
+    function speakText(text, rate = speechSpeed) {
+      if (!('speechSynthesis' in window)) return showToast('Хөтөч аудио уншихыг дэмжихгүй байна.', 'warn');
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = rate;
+      window.speechSynthesis.speak(u);
+    }
+
+    function stopAudio() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+
+    function setSpeed(s) {
+      speechSpeed = s;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const active = parseFloat(btn.dataset.speed) === s;
+        btn.className = active ? 'speed-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white border border-indigo-600' : 'speed-btn px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700';
+      });
+    }
+
+    // =========================================================================
+    // 5. AUTH
+    // =========================================================================
+    function openAuthModal(role) {
+      authRole = role; authMode = 'login';
+      document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('auth-error').classList.add('hidden');
+      renderAuthForm();
+    }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+    function setAuthMode(mode) { authMode = mode; document.getElementById('auth-error').classList.add('hidden'); renderAuthForm(); }
+
+    function renderAuthForm() {
+      document.getElementById('amode-login').className = authMode === 'login' ? 'py-2 rounded-lg text-sm font-bold bg-white shadow text-slate-900' : 'py-2 rounded-lg text-sm font-bold text-slate-500';
+      document.getElementById('amode-register').className = authMode === 'register' ? 'py-2 rounded-lg text-sm font-bold bg-white shadow text-slate-900' : 'py-2 rounded-lg text-sm font-bold text-slate-500';
+      document.getElementById('auth-modal-title').textContent = authRole === 'teacher' ? (authMode === 'login' ? 'Багш нэвтрэх' : 'Багш бүртгүүлэх') : (authMode === 'login' ? 'Сурагч нэвтрэх' : 'Ангийн кодоор бүртгүүлэх');
+      document.getElementById('auth-modal-sub').textContent = authRole === 'teacher' ? 'Анги үүсгэж, сурагчдын явц харах' : 'Багшийн өгсөн ангийн кодыг ашиглана';
+
+      const form = document.getElementById('auth-form');
+      if (authRole === 'teacher' && authMode === 'login') {
+        form.innerHTML = `
+          <input id="af-email" type="email" required placeholder="И-мэйл (bagsh@surguuli.mn)" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <input id="af-pass" type="password" required placeholder="Нууц үг (1234)" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow">Нэвтрэх</button>
+          <button type="button" onclick="demoLogin('teacher')" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold py-2.5 rounded-xl text-xs">⚡ Нууц үггүйгээр туршилтын багшаар орох</button>
+        `;
+      } else if (authRole === 'teacher' && authMode === 'register') {
+        form.innerHTML = `
+          <input id="af-school" type="text" required placeholder="Сургуулийн нэр" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <input id="af-name" type="text" required placeholder="Багшийн нэр" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <input id="af-email" type="email" required placeholder="И-мэйл" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <input id="af-pass" type="password" required placeholder="Нууц үг (дор хаяж 6 тэмдэгт)" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow">Бүртгүүлэх</button>
+        `;
+      } else if (authRole === 'student' && authMode === 'login') {
+        form.innerHTML = `
+          <input id="af-user" type="text" required placeholder="Нэвтрэх нэр (temuulen)" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <input id="af-pass" type="password" required placeholder="Нууц үг (1234)" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <button type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold py-3 rounded-xl shadow">Нэвтрэх</button>
+        `;
+      } else {
+        form.innerHTML = `
+          <input id="af-code" type="text" required placeholder="Ангийн код (ENG-2026)" class="w-full border border-indigo-300 bg-indigo-50/50 rounded-xl px-4 py-2.5 text-sm font-bold uppercase" />
+          <input id="af-name" type="text" required placeholder="Сурагчийн нэр" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <input id="af-user" type="text" required placeholder="Нэвтрэх нэр зохиох" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <input id="af-pass" type="password" required placeholder="Нууц үг зохиох" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+          <button type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold py-3 rounded-xl shadow">Ангид нэгдэх</button>
+        `;
+      }
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById('auth-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      document.getElementById('auth-error').classList.add('hidden');
+
+      if (authRole === 'teacher') {
+        const email = (document.getElementById('af-email')?.value || '').trim().toLowerCase();
+        const pass = (document.getElementById('af-pass')?.value || '').trim();
+        const school = (document.getElementById('af-school')?.value || 'Сургууль').trim();
+        const fullName = (document.getElementById('af-name')?.value || '').trim() || email.split('@')[0];
+
+        if (!email || !pass) return showAuthError('И-мэйл болон нууц үгээ оруулна уу.');
+
+        if (authMode === 'login') {
+          if (sb) {
+            try {
+              const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+              if (!error && data?.user) {
+                let teacher = DB.teachers.find(x => String(x.email || '').trim().toLowerCase() === email);
+                if (!teacher) {
+                  teacher = {
+                    id: data.user.id,
+                    school,
+                    name: data.user.user_metadata?.full_name || fullName,
+                    email,
+                    pass,
+                  };
+                  DB.teachers.push(teacher);
+                  saveDB();
+                }
+                currentUser = { role: 'teacher', id: teacher.id };
+                if (typeof hydrateDBFromSupabase === 'function') await hydrateDBFromSupabase();
+                closeAuthModal();
+                showTeacherDashboard();
+                return;
+              }
+            } catch (_) {}
+          }
+
+          const t = DB.teachers.find(x => String(x.email || '').trim().toLowerCase() === email && String(x.pass || '').trim() === pass);
+          if (!t) return showAuthError('И-мэйл эсвэл нууц үг буруу. Доорх «Туршилтын багшаар орох» товчийг дарна уу.');
+          currentUser = { role: 'teacher', id: t.id };
+          closeAuthModal();
+          showTeacherDashboard();
+          return;
+        }
+
+        if (pass.length < 6) return showAuthError('Нууц үг дор хаяж 6 тэмдэгт байх ёстой.');
+        if (DB.teachers.some(x => String(x.email || '').trim().toLowerCase() === email)) {
+          return showAuthError('Энэ и-мэйл бүртгэлтэй байна.');
+        }
+
+        let newId = 't-' + Date.now();
+        if (sb) {
+          try {
+            const { data, error } = await sb.auth.signUp({
+              email,
+              password: pass,
+              options: { data: { full_name: fullName, school } },
+            });
+            if (error) return showAuthError(error.message || 'Бүртгэл үүсгэхэд алдаа гарлаа.');
+            if (data?.user?.id) newId = data.user.id;
+          } catch (_) {}
+        }
+
+        const newT = { id: newId, school, name: fullName, email, pass };
+        DB.teachers.push(newT);
+        saveDB();
+        currentUser = { role: 'teacher', id: newT.id };
+        closeAuthModal();
+        showToast('Багшийн бүртгэл үүслээ!');
+        showTeacherDashboard();
+        return;
+      }
+
+      const code = (document.getElementById('af-code')?.value || '').trim().toUpperCase();
+      const username = (document.getElementById('af-user')?.value || '').trim().toLowerCase();
+      const pass = (document.getElementById('af-pass')?.value || '').trim();
+      const fullName = (document.getElementById('af-name')?.value || username).trim();
+
+      if (!username) return showAuthError('Нэвтрэх нэрээ оруулна уу.');
+
+      if (authMode === 'login') {
+        const s = DB.students.find(x => String(x.username || '').trim().toLowerCase() === username && String(x.pass || '').trim() === pass);
+        if (!s) return showAuthError('Нэвтрэх нэр эсвэл нууц үг буруу.');
+        currentUser = { role: 'student', id: s.id };
+        closeAuthModal();
+        showStudentDashboard();
+        return;
+      }
+
+      if (!code) return showAuthError('Ангийн кодоо оруулна уу.');
+      if (DB.students.some(x => String(x.username || '').trim().toLowerCase() === username)) {
+        return showAuthError('Нэвтрэх нэр давхцаж байна.');
+      }
+
+      let rpcOk = false;
+      let rpcId = null;
+      if (sb) {
+        try {
+          const { data, error } = await sb.rpc('join_class_by_code', {
+            p_code: code,
+            p_full_name: fullName,
+            p_username: username,
+          });
+          if (!error) {
+            rpcOk = true;
+            rpcId = data?.id || null;
+            if (typeof hydrateDBFromSupabase === 'function') await hydrateDBFromSupabase();
+          }
+        } catch (_) {}
+      }
+
+      const cls = DB.classes.find(c => String(c.code || '').trim().toUpperCase() === code);
+      if (!rpcOk && !cls) return showAuthError('Ангийн код олдсонгүй.');
+
+      const resolvedCode = cls ? cls.code : code;
+      const newS = {
+        id: rpcId || ('s-' + Date.now()),
+        username,
+        pass,
+        name: fullName,
+        classCode: resolvedCode,
+        progress: {},
+      };
+      DB.students.push(newS);
+      saveDB();
+      currentUser = { role: 'student', id: newS.id };
+      closeAuthModal();
+      showToast(`"${cls?.name || resolvedCode}" ангид нэгдлээ!`);
+      showStudentDashboard();
+    }
+
+    function demoLogin(role) {
+      ensureDemoAccounts();
+      closeAuthModal();
+      if (role === 'teacher') {
+        currentUser = { role: 'teacher', id: 't-demo' };
+        showToast('Туршилтын багшаар шууд орлоо!', 'info');
+        showTeacherDashboard();
+      } else {
+        currentUser = { role: 'student', id: 's-demo' };
+        showToast('Туршилтын сурагчаар шууд орлоо!', 'info');
+        showStudentDashboard();
+      }
+    }
+
+    // =========================================================================
+    // 6. TEACHER DASHBOARD
+    // =========================================================================
+    function showTeacherDashboard() {
+      const t = DB.teachers.find(x => x.id === currentUser.id);
+      if (!t) return showView('view-landing');
+      document.getElementById('t-school-title').textContent = t.school || 'Сургууль';
+      document.getElementById('t-teacher-name').textContent = `Багш: ${t.name} • ${t.email}`;
+
+      const myClasses = DB.classes.filter(c => c.teacherId === t.id);
+      if (!selectedClassCode || !myClasses.some(c => c.code === selectedClassCode)) selectedClassCode = myClasses[0]?.code || null;
+
+      document.getElementById('t-class-list').innerHTML = myClasses.length ? myClasses.map(c => {
+        const active = c.code === selectedClassCode;
+        const cnt = DB.students.filter(s => s.classCode === c.code).length;
+        return `
+          <button onclick="selectClass('${c.code}')" class="w-full text-left p-4 rounded-2xl border-2 transition ${active ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-indigo-300 bg-white'}">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-900">${c.name}</span>
+              <span class="text-xs font-black px-2.5 py-1 rounded-lg ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${c.code}</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">${c.level} • ${cnt} сурагч</div>
+          </button>
+        `;
+      }).join('') : `<div class="text-sm text-slate-500 bg-slate-50 p-4 rounded-2xl">Анги үүсгэнэ үү.</div>`;
+
+      renderSelectedClassDetails();
+      showView('view-teacher');
+    }
+
+    function selectClass(code) { selectedClassCode = code; showTeacherDashboard(); }
+
+    function renderSelectedClassDetails() {
+      const header = document.getElementById('t-class-header');
+      const statsEl = document.getElementById('t-class-stats');
+      const tbody = document.getElementById('t-students-tbody');
+      const cntEl = document.getElementById('t-student-count');
+
+      if (!selectedClassCode) {
+        header.innerHTML = `<div class="font-bold text-lg">Анги сонгогдоогүй байна</div>`;
+        statsEl.innerHTML = ''; tbody.innerHTML = ''; cntEl.textContent = '0 сурагч';
+        return;
+      }
+
+      const cls = DB.classes.find(c => c.code === selectedClassCode);
+      if (!cls) return;
+      const students = DB.students.filter(s => s.classCode === cls.code).map(s => ({ ...s, stats: computeStudentStats(s) })).sort((a, b) => b.stats.stars - a.stats.stars);
+
+      header.innerHTML = `
+        <div>
+          <div class="text-xs font-bold uppercase text-indigo-100">Сонгосон анги</div>
+          <div class="font-display text-2xl font-black">${cls.name}</div>
+          <div class="text-xs text-indigo-100">${cls.level}</div>
+        </div>
+        <div class="flex items-center gap-3 bg-white/15 rounded-2xl px-4 py-3 border border-white/25">
+          <div>
+            <div class="text-[11px] text-indigo-100">Ангийн код:</div>
+            <div class="font-mono text-xl font-black">${cls.code}</div>
+          </div>
+          <button onclick="copyText('${cls.code}')" class="bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold px-3 py-2 rounded-xl">Хуулах</button>
+        </div>
+      `;
+
+      const totalStars = students.reduce((a, b) => a + b.stats.stars, 0);
+      const avgDone = students.length ? (students.reduce((a, b) => a + b.stats.completed, 0) / students.length).toFixed(1) : 0;
+      const avgQuiz = students.length ? Math.round(students.reduce((a, b) => a + b.stats.avgQuiz, 0) / students.length) : 0;
+
+      statsEl.innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200"><div class="text-xs text-slate-500">Сурагчид</div><div class="text-2xl font-black mt-1">${students.length}</div></div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200"><div class="text-xs text-slate-500">Нийт од</div><div class="text-2xl font-black text-amber-500 mt-1">${totalStars} ⭐</div></div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200"><div class="text-xs text-slate-500">Дундаж эх</div><div class="text-2xl font-black text-indigo-600 mt-1">${avgDone}/30</div></div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200"><div class="text-xs text-slate-500">Дундаж тест</div><div class="text-2xl font-black text-emerald-600 mt-1">${avgQuiz}%</div></div>
+      `;
+
+      cntEl.textContent = `${students.length} сурагч`;
+      tbody.innerHTML = students.length ? students.map((s, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3.5 font-bold text-slate-900">${i + 1}. ${s.name}<div class="text-xs text-slate-400 font-normal">@${s.username}</div></td>
+          <td class="px-4 py-3.5 text-xs font-bold"><span class="bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full">${s.stats.title.icon} ${s.stats.title.name}</span></td>
+          <td class="px-4 py-3.5 font-bold">${s.stats.completed}/30</td>
+          <td class="px-4 py-3.5 font-extrabold text-amber-500">${s.stats.stars} ⭐</td>
+          <td class="px-4 py-3.5">${s.stats.medals.map(m => m.icon).join(' ') || '—'}</td>
+          <td class="px-4 py-3.5 font-bold text-emerald-600">${s.stats.avgQuiz}%</td>
+          <td class="px-4 py-3.5 font-bold text-sky-600">${s.stats.avgDict}%</td>
+        </tr>
+      `).join('') : `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-500">Сурагч бүртгэгдээгүй байна. Код: <strong>${cls.code}</strong></td></tr>`;
+    }
+
+    function openCreateClassModal() { document.getElementById('class-modal').classList.remove('hidden'); }
+    function closeCreateClassModal() { document.getElementById('class-modal').classList.add('hidden'); }
+    function handleCreateClass(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-class-name').value.trim();
+      const level = document.getElementById('new-class-level').value;
+      const prefix = name.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3) || 'CLS';
+      const code = `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
+      DB.classes.push({ code, name, level, teacherId: currentUser.id });
+      saveDB(); selectedClassCode = code;
+      closeCreateClassModal(); document.getElementById('new-class-name').value = '';
+      showToast(`"${name}" анги үүслээ! Код: ${code}`);
+      showTeacherDashboard();
+    }
+
+    function copyText(txt) {
+      const inp = document.createElement('input');
+      inp.value = txt; document.body.appendChild(inp); inp.select();
+      document.execCommand('copy'); inp.remove();
+      showToast(`Код хуулагдлаа: ${txt}`, 'info');
+    }
+
+    // =========================================================================
+    // 7. STUDENT DASHBOARD
+    // =========================================================================
+    function showStudentDashboard() {
+      const s = DB.students.find(x => x.id === currentUser.id);
+      if (!s) return showView('view-landing');
+      const cls = DB.classes.find(c => c.code === s.classCode);
+      const stats = computeStudentStats(s);
+
+      document.getElementById('s-name').textContent = s.name;
+      document.getElementById('s-class-badge').textContent = `${cls?.name || s.classCode} • Код: ${s.classCode}`;
+      document.getElementById('s-title-badge').textContent = `${stats.title.icon} Цол: ${stats.title.name}`;
+      document.getElementById('s-progress-text').textContent = `Нийт явц: ${Math.round((stats.completed / 30) * 100)}%`;
+      document.getElementById('s-stat-stars').textContent = stats.stars;
+      document.getElementById('s-stat-done').textContent = `${stats.completed}/30`;
+      document.getElementById('s-stat-medals').textContent = stats.medals.length;
+      document.getElementById('s-progress-bar').style.width = `${Math.round((stats.completed / 30) * 100)}%`;
+
+      filterLevel(currentLevel);
+      renderLeaderboard();
+      renderAchievements();
+      showView('view-student');
+    }
+
+    function backToStudentDashboard() { showStudentDashboard(); }
+
+    function switchStudentTab(tab) {
+      ['library', 'leaderboard', 'achievements'].forEach(t => {
+        document.getElementById(`s-panel-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`stab-${t}`).className = t === tab ? 'px-5 py-2.5 rounded-xl font-bold text-sm bg-indigo-600 text-white' : 'px-5 py-2.5 rounded-xl font-bold text-sm text-slate-600 hover:bg-slate-100';
+      });
+    }
+
+    function filterLevel(level) {
+      currentLevel = level;
+      document.querySelectorAll('.level-btn').forEach(btn => {
+        const active = btn.dataset.level === level;
+        btn.className = active ? 'level-btn px-5 py-2.5 rounded-2xl font-extrabold text-sm border-2 bg-indigo-600 text-white border-indigo-600 shadow' : 'level-btn px-5 py-2.5 rounded-2xl font-extrabold text-sm border-2 bg-white text-slate-700 border-slate-200 hover:border-indigo-300';
+      });
+      const s = DB.students.find(x => x.id === currentUser.id);
+      const list = PASSAGES.filter(p => p.level === level);
+      document.getElementById('s-passage-grid').innerHTML = list.map((p, idx) => {
+        const rec = s?.progress?.[p.id] || {};
+        const stars = rec.stars || 0;
+        const done = rec.read && rec.quizDone;
+        return `
+          <button onclick="openReader('${p.id}')" class="text-left bg-white rounded-3xl p-5 border-2 ${done ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200 hover:border-indigo-400'} shadow-sm hover:shadow-md transition flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-black px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">${p.level} • #${idx + 1}</span>
+                <span class="text-sm font-extrabold text-amber-500">${'⭐'.repeat(Math.min(stars, 4))}${stars === 0 ? '<span class="text-slate-300">☆☆☆☆</span>' : ''}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-3xl group-hover:scale-110 transition">${p.emoji}</span>
+                <div>
+                  <h3 class="font-display font-extrabold text-slate-900">${p.title}</h3>
+                  <div class="text-xs text-slate-500">${p.titleMn}</div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold">
+              <div class="flex gap-1.5">
+                <span class="${rec.vocab ? 'text-emerald-600' : 'text-slate-400'}">Үг</span> •
+                <span class="${rec.read ? 'text-emerald-600' : 'text-slate-400'}">Унших</span> •
+                <span class="${rec.quizDone ? 'text-emerald-600' : 'text-slate-400'}">Тест</span> •
+                <span class="${rec.dictationDone ? 'text-emerald-600' : 'text-slate-400'}">Цээж бичиг</span>
+              </div>
+              <span class="text-indigo-600 font-extrabold">Орох →</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderLeaderboard() {
+      const me = DB.students.find(x => x.id === currentUser.id);
+      if (!me) return;
+      const classmates = DB.students.filter(s => s.classCode === me.classCode).map(s => ({ ...s, stats: computeStudentStats(s) })).sort((a, b) => b.stats.stars - a.stats.stars);
+      document.getElementById('s-leaderboard-list').innerHTML = classmates.map((s, idx) => {
+        const rank = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+        return `
+          <div class="px-6 py-4 flex items-center justify-between gap-4 ${s.id === me.id ? 'bg-indigo-50/70' : ''}">
+            <div class="flex items-center gap-4">
+              <div class="w-9 h-9 rounded-xl bg-slate-100 font-black flex items-center justify-center">${rank}</div>
+              <div>
+                <div class="font-extrabold text-slate-900">${s.name} ${s.id === me.id ? '<span class="text-xs bg-indigo-600 text-white px-2 py-0.5 rounded-full ml-1">Би</span>' : ''}</div>
+                <div class="text-xs text-slate-500">${s.stats.title.icon} ${s.stats.title.name} • ${s.stats.completed}/30 эх</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-black text-amber-500 text-lg">${s.stats.stars} ⭐</div>
+              <div class="text-sm">${s.stats.medals.map(m => m.icon).join(' ')}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAchievements() {
+      const me = DB.students.find(x => x.id === currentUser.id);
+      if (!me) return;
+      const stats = computeStudentStats(me);
+      document.getElementById('s-medals-grid').innerHTML = MEDALS.map(m => {
+        const ok = m.check(stats);
+        return `
+          <div class="rounded-2xl p-4 border-2 flex items-center gap-4 ${ok ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50 opacity-60'}">
+            <div class="text-4xl">${m.icon}</div>
+            <div>
+              <div class="font-extrabold text-slate-900">${m.name}</div>
+              <div class="text-xs font-bold ${ok ? 'text-amber-700' : 'text-slate-500'}">${m.tier} ${ok ? '• Авсан!' : '• Түгжээтэй'}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('s-titles-list').innerHTML = TITLES.map(t => {
+        const active = stats.title.name === t.name;
+        return `
+          <div class="rounded-2xl p-4 border-2 flex items-center justify-between gap-4 ${active ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 bg-white'}">
+            <div class="flex items-center gap-3">
+              <span class="text-3xl">${t.icon}</span>
+              <div>
+                <div class="font-extrabold text-slate-900">${t.name} ${active ? '<span class="text-xs bg-indigo-600 text-white px-2 py-0.5 rounded-full ml-1">Одоогийн цол</span>' : ''}</div>
+                <div class="text-xs text-slate-600">${t.desc}</div>
+              </div>
+            </div>
+            <div class="text-xs font-black text-amber-600">${t.minStars}+ ⭐</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. READER STUDIO
+    // =========================================================================
+    function getStudentProgress(passageId) {
+      const s = DB.students.find(x => x.id === currentUser.id);
+      if (!s.progress) s.progress = {};
+      if (!s.progress[passageId]) s.progress[passageId] = { vocab: false, read: false, quizDone: false, quizPct: 0, dictationDone: false, dictPct: 0, stars: 0 };
+      return s.progress[passageId];
+    }
+
+    function recalcPassageStars(rec) {
+      let stars = 0;
+      if (rec.vocab) stars += 1;
+      if (rec.read) stars += 1;
+      if (rec.quizDone && rec.quizPct >= 60) stars += 1;
+      if (rec.dictationDone && rec.dictPct >= 60) stars += 1;
+      rec.stars = stars; saveDB();
+      document.getElementById('r-earned-stars').textContent = `Энэ эхээс: ${stars}/4 ⭐`;
+    }
+
+    function openReader(passageId) {
+      currentPassageId = passageId;
+      const p = PASSAGES.find(x => x.id === passageId);
+      const rec = getStudentProgress(passageId);
+
+      document.getElementById('r-level-badge').textContent = p.level;
+      document.getElementById('r-emoji').textContent = p.emoji;
+      document.getElementById('r-title-en').textContent = p.title;
+      document.getElementById('r-title-mn').textContent = p.titleMn;
+      document.getElementById('r-earned-stars').textContent = `Энэ эхээс: ${rec.stars || 0}/4 ⭐`;
+
+      document.getElementById('r-vocab-list').innerHTML = p.vocab.map(v => `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-lg font-black text-indigo-700">${v.word}</div>
+            <div class="text-xs text-slate-400">${v.phonetic}</div>
+            <div class="text-sm font-bold text-slate-800 mt-1">${v.mn}</div>
+          </div>
+          <button onclick="speakText('${v.word.replace(/'/g, "\\'")}', 0.85)" class="w-11 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-lg">🔊</button>
+        </div>
+      `).join('');
+
+      let htmlText = p.text;
+      p.vocab.forEach(v => {
+        const re = new RegExp(`\\b(${v.word})\\b`, 'gi');
+        htmlText = htmlText.replace(re, `<span class="word-chip" onclick="showWordTooltip(event, '${v.word.replace(/'/g, "\\'")}', '${v.phonetic}', '${v.mn.replace(/'/g, "\\'")}')">$1</span>`);
+      });
+      document.getElementById('r-passage-text').innerHTML = htmlText;
+
+      document.getElementById('r-quiz-list').innerHTML = p.quiz.map((q, qi) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+          <div class="font-bold text-slate-900 mb-3">${qi + 1}. ${q.q}</div>
+          <div class="space-y-2">
+            ${q.options.map((opt, oi) => `
+              <label class="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-2.5 cursor-pointer hover:border-indigo-400">
+                <input type="radio" name="q-${qi}" value="${oi}" class="accent-indigo-600 w-4 h-4" />
+                <span class="text-sm font-medium text-slate-800">${opt}</span>
+              </label>
+            `).join('')}
+          </div>
+          <div id="q-fb-${qi}" class="hidden mt-3 text-xs font-bold px-3 py-2 rounded-xl"></div>
+        </div>
+      `).join('');
+      document.getElementById('r-quiz-result').classList.add('hidden');
+
+      document.getElementById('r-dictation-list').innerHTML = p.dictation.map((sent, si) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-slate-900 text-sm">Өгүүлбэр #${si + 1}</span>
+            <div class="flex gap-2">
+              <button onclick="speakText('${sent.replace(/'/g, "\\'")}', 0.7)" class="bg-white border border-indigo-200 text-indigo-700 text-xs font-bold px-3 py-1.5 rounded-lg">🐢 Удаан</button>
+              <button onclick="speakText('${sent.replace(/'/g, "\\'")}', 1)" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">🔊 Энгийн</button>
+            </div>
+          </div>
+          <input id="dict-inp-${si}" type="text" placeholder="Сонссон өгүүлбэрээ бичнэ үү..." class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white" />
+          <div id="dict-fb-${si}" class="hidden text-xs font-bold px-3 py-2 rounded-xl"></div>
+        </div>
+      `).join('');
+      document.getElementById('r-dictation-result').classList.add('hidden');
+
+      switchReaderTab('vocab');
+      showView('view-reader');
+    }
+
+    function switchReaderTab(tab) {
+      stopAudio(); closeTooltip();
+      ['vocab', 'read', 'quiz', 'dictation'].forEach(t => {
+        document.getElementById(`rpanel-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`rtab-${t}`).className = t === tab ? 'py-3.5 px-3 text-xs sm:text-sm font-extrabold border-b-2 border-indigo-600 text-indigo-700 bg-white' : 'py-3.5 px-3 text-xs sm:text-sm font-extrabold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+      });
+    }
+
+    function completeVocab() { const r = getStudentProgress(currentPassageId); const had = r.vocab; r.vocab = true; recalcPassageStars(r); showToast(had ? 'Шинэ үгс давтагдлаа!' : 'Шинэ үгсийн +1 Од авлаа! ⭐'); }
+    function markPassageRead() { const r = getStudentProgress(currentPassageId); const had = r.read; r.read = true; recalcPassageStars(r); showToast(had ? 'Дахин уншлаа!' : 'Уншсан эхийн +1 Од авлаа! ⭐'); }
+    function playFullPassage() { speakText(PASSAGES.find(x => x.id === currentPassageId).text, speechSpeed); }
+
+    function showWordTooltip(e, word, phonetic, mn) {
+      e.stopPropagation();
+      const tt = document.getElementById('word-tooltip');
+      document.getElementById('tt-word').textContent = word;
+      document.getElementById('tt-phonetic').textContent = phonetic;
+      document.getElementById('tt-mn').textContent = mn;
+      document.getElementById('tt-audio-btn').onclick = () => speakText(word, 0.85);
+      tt.classList.remove('hidden');
+      tt.style.left = `${Math.min(window.innerWidth - 300, Math.max(12, e.clientX - 60))}px`;
+      tt.style.top = `${Math.min(window.innerHeight - 200, Math.max(12, e.clientY + 14))}px`;
+    }
+    function closeTooltip() { document.getElementById('word-tooltip').classList.add('hidden'); }
+    document.addEventListener('click', e => {
+      const tt = document.getElementById('word-tooltip');
+      if (!tt.classList.contains('hidden') && !tt.contains(e.target) && !e.target.classList.contains('word-chip')) closeTooltip();
+    });
+
+    function submitQuiz() {
+      const p = PASSAGES.find(x => x.id === currentPassageId);
+      let correct = 0;
+      p.quiz.forEach((q, qi) => {
+        const picked = document.querySelector(`input[name="q-${qi}"]:checked`);
+        const fb = document.getElementById(`q-fb-${qi}`);
+        fb.classList.remove('hidden');
+        if (picked && parseInt(picked.value, 10) === q.answer) {
+          correct++;
+          fb.className = 'mt-3 text-xs font-bold px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800';
+          fb.textContent = `✅ Зөв! ${q.exp}`;
+        } else {
+          fb.className = 'mt-3 text-xs font-bold px-3 py-2 rounded-xl bg-rose-100 text-rose-800';
+          fb.textContent = `❌ Буруу. Зөв хариулт: "${q.options[q.answer]}". (${q.exp})`;
+        }
+      });
+      const pct = Math.round((correct / p.quiz.length) * 100);
+      const res = document.getElementById('r-quiz-result');
+      res.classList.remove('hidden');
+      res.className = pct >= 60 ? 'rounded-2xl p-5 font-bold text-center bg-emerald-50 text-emerald-800 border border-emerald-200' : 'rounded-2xl p-5 font-bold text-center bg-amber-50 text-amber-800 border border-amber-200';
+      res.textContent = `Оноо: ${correct}/${p.quiz.length} (${pct}%).`;
+      const rec = getStudentProgress(currentPassageId);
+      rec.quizDone = true; rec.quizPct = Math.max(rec.quizPct || 0, pct); recalcPassageStars(rec);
+    }
+
+    function normalizeText(str) { return str.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim().replace(/\s+/g, ' '); }
+
+    function checkDictation() {
+      const p = PASSAGES.find(x => x.id === currentPassageId);
+      let total = 0, matched = 0;
+      p.dictation.forEach((sent, si) => {
+        const val = document.getElementById(`dict-inp-${si}`).value;
+        const tw = normalizeText(sent).split(' ').filter(Boolean);
+        const uw = normalizeText(val).split(' ').filter(Boolean);
+        let sm = 0;
+        const cmp = tw.map((w, i) => { const ok = uw[i] === w; if (ok) sm++; return ok ? `<span class="text-emerald-700">${w}</span>` : `<span class="text-rose-600 underline">${w}</span>`; }).join(' ');
+        total += tw.length; matched += sm;
+        const fb = document.getElementById(`dict-fb-${si}`);
+        fb.classList.remove('hidden');
+        const sp = Math.round((sm / tw.length) * 100);
+        fb.className = sp >= 80 ? 'text-xs font-bold px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800' : 'text-xs font-bold px-3 py-2 rounded-xl bg-amber-100 text-amber-800';
+        fb.innerHTML = `Нарийвчлал: ${sp}% • Зөв: ${cmp}`;
+      });
+      const pct = total ? Math.round((matched / total) * 100) : 0;
+      const res = document.getElementById('r-dictation-result');
+      res.classList.remove('hidden');
+      res.className = pct >= 60 ? 'rounded-2xl p-5 font-bold text-center bg-emerald-50 text-emerald-800 border border-emerald-200' : 'rounded-2xl p-5 font-bold text-center bg-amber-50 text-amber-800 border border-amber-200';
+      res.textContent = `Цээж бичгийн нарийвчлал: ${pct}%.`;
+      const rec = getStudentProgress(currentPassageId);
+      rec.dictationDone = true; rec.dictPct = Math.max(rec.dictPct || 0, pct); recalcPassageStars(rec);
+    }
+
+    renderNavbar();
+  </script>
+</body>
+</html>
+
