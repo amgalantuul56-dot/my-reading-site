@@ -1294,46 +1294,70 @@ const sb = window.supabase
         return;
       }
 
-      if (!code) return showAuthError('Ангийн кодоо оруулна уу.');
-      if (DB.students.some(x => String(x.username || '').trim().toLowerCase() === username)) {
-        return showAuthError('Нэвтрэх нэр давхцаж байна.');
-      }
+    
+if (!code) return showAuthError('Ангийн кодоо оруулна уу.');
 
-      let rpcOk = false;
-      let rpcId = null;
-      if (sb) {
-        try {
-          const { data, error } = await sb.rpc('join_class_by_code', {
-            p_code: code,
-            p_full_name: fullName,
-            p_username: username,
-          });
-          if (!error) {
-            rpcOk = true;
-            rpcId = data?.id || null;
-            if (typeof hydrateDBFromSupabase === 'function') await hydrateDBFromSupabase();
-          }
-        } catch (_) {}
-      }
+if (!sb) return showAuthError('Сервертэй холбогдож чадсангүй.');
 
-      const cls = DB.classes.find(c => String(c.code || '').trim().toUpperCase() === code);
-      if (!rpcOk && !cls) return showAuthError('Ангийн код олдсонгүй.');
+try {
+  const { data, error } = await sb.rpc('register_student_by_code', {
+    p_code: code,
+    p_full_name: fullName,
+    p_username: username,
+    p_password: pass,
+  });
 
-      const resolvedCode = cls ? cls.code : code;
-      const newS = {
-        id: rpcId || ('s-' + Date.now()),
-        username,
-        pass,
-        name: fullName,
-        classCode: resolvedCode,
-        progress: {},
-      };
-      DB.students.push(newS);
-      saveDB();
-      currentUser = { role: 'student', id: newS.id };
-      closeAuthModal();
-      showToast(`"${cls?.name || resolvedCode}" ангид нэгдлээ!`);
-      showStudentDashboard();
+  if (error) {
+    console.error('Student registration error:', error);
+    const msg = error.message || '';
+
+    if (msg.includes('CLASS_NOT_FOUND')) {
+      return showAuthError('Ангийн код олдсонгүй.');
+    }
+    if (msg.includes('USERNAME_EXISTS')) {
+      return showAuthError('Нэвтрэх нэр давхцаж байна.');
+    }
+    if (msg.includes('PASSWORD_TOO_SHORT')) {
+      return showAuthError('Нууц үг дор хаяж 4 тэмдэгт байна.');
+    }
+
+    return showAuthError('Бүртгэл амжилтгүй боллоо. Дахин оролдоно уу.');
+  }
+
+  const result = Array.isArray(data) ? data[0] : null;
+
+  if (!result || !result.student_id) {
+    return showAuthError('Бүртгэл баталгаажсангүй. Дахин оролдоно уу.');
+  }
+
+  const newS = {
+    id: result.student_id,
+    username,
+    name: fullName,
+    classCode: result.class_code,
+    classId: result.class_id,
+    progress: {},
+  };
+
+  DB.students = (DB.students || []).filter(
+    s => s.id !== newS.id
+  );
+  DB.students.push(newS);
+
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(DB));
+  } catch (e) {}
+
+  currentUser = { role: 'student', id: newS.id };
+  closeAuthModal();
+  showToast(`"${result.class_name}" ангид нэгдлээ!`);
+  showStudentDashboard();
+
+} catch (e) {
+  console.error(e);
+  return showAuthError('Холболтын алдаа гарлаа.');
+}
+
     }
 
     function demoLogin(role) {
