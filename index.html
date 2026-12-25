@@ -953,8 +953,7 @@ const sb = window.supabase
     if (rows.length > 0) {
       const { error } = await sb
         .from("classes")
-        .upsert(rows, { onConflict: "code" });
-
+.upsert(rows, { onConflict: "code", ignoreDuplicates: true });
       if (error) {
         console.error("Анги хадгалах алдаа:", error);
       } else {
