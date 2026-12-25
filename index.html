@@ -924,26 +924,47 @@ const sb = window.supabase
       syncClassesToSupabase();
     }
 
-    async function syncClassesToSupabase() {
-      if (!sb || !Array.isArray(DB.classes)) return;
-      try {
-        const { data: authData } = await sb.auth.getUser();
-        const user = authData?.user;
-        if (!user) return;
+   async function syncClassesToSupabase() {
+  if (!sb || !Array.isArray(DB.classes)) return;
 
-        const rows = DB.classes
-          .filter((c) => c && c.code)
-          .map((c) => ({
-            teacher_id: user.id,
-            name: String(c.name || "Анги").trim(),
-            code: String(c.code).trim().toUpperCase(),
-          }));
+  try {
+    const { data: authData, error: authError } = await sb.auth.getUser();
 
-        if (rows.length > 0) {
-          await sb.from("classes").upsert(rows, { onConflict: "code" });
-        }
-      } catch (e) {}
+    if (authError) {
+      console.error("Багшийн мэдээлэл авах алдаа:", authError);
+      return;
     }
+
+    const user = authData?.user;
+
+    if (!user) {
+      console.error("Багш нэвтрээгүй байна.");
+      return;
+    }
+
+    const rows = DB.classes
+      .filter((c) => c && c.code)
+      .map((c) => ({
+        teacher_id: user.id,
+        name: String(c.name || "Анги").trim(),
+        code: String(c.code).trim().toUpperCase(),
+      }));
+
+    if (rows.length > 0) {
+      const { error } = await sb
+        .from("classes")
+        .upsert(rows, { onConflict: "code" });
+
+      if (error) {
+        console.error("Анги хадгалах алдаа:", error);
+      } else {
+        console.log("Анги Supabase-д хадгалагдлаа.");
+      }
+    }
+  } catch (e) {
+    console.error("Supabase холболтын алдаа:", e);
+  }
+}
 
    
 async function hydrateDBFromSupabase() {
