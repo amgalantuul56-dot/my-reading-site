@@ -1068,7 +1068,25 @@ async function hydrateDBFromSupabase() {
 
       DB.students = Array.from(existingById.values());
     }
+    // Багшийн ангийн сурагчдын явцыг татах
+    if (currentUser && currentUser.role === 'teacher') {
+      const { data: progressData, error: progressError } =
+        await sb.rpc('get_teacher_student_progress');
 
+      if (progressError) {
+        console.error('Сурагчийн явц татах алдаа:', progressError);
+      } else if (Array.isArray(progressData)) {
+        for (const item of progressData) {
+          const student = DB.students.find(
+            s => String(s.id) === String(item.student_id)
+          );
+
+          if (student) {
+            student.progress = item.progress || {};
+          }
+        }
+      }
+    }
     try {
       localStorage.setItem(DB_KEY, JSON.stringify(DB));
     } catch (e) {}
