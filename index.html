@@ -1404,6 +1404,15 @@ if (!s) {
 }
 currentStudentUsername = username;
 currentStudentPassword = pass;
+        const { data: savedProgress, error: progressLoadError } =
+  await sb.rpc('get_student_progress', {
+    p_username: username,
+    p_password: pass
+  });
+
+if (progressLoadError) {
+  console.error('Сурагчийн явц татах алдаа:', progressLoadError);
+}
 const existing = (DB.students || []).find(x => x.id === s.student_id);
 
 const student = {
