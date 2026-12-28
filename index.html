@@ -964,7 +964,38 @@ const sb = window.supabase
     console.error("Supabase холболтын алдаа:", e);
   }
 }
+async function syncStudentProgressToSupabase() {
+  if (
+    !sb ||
+    !currentUser ||
+    currentUser.role !== 'student' ||
+    !currentStudentUsername ||
+    !currentStudentPassword
+  ) return;
 
+  const student = (DB.students || []).find(
+    s => s.id === currentUser.id
+  );
+
+  if (!student || !student.progress) return;
+
+  try {
+    const { data, error } = await sb.rpc('save_student_progress', {
+      p_username: currentStudentUsername,
+      p_password: currentStudentPassword,
+      p_progress: student.progress
+    });
+
+    if (error) {
+      console.error('Сурагчийн явц хадгалах алдаа:', error);
+      return;
+    }
+
+    console.log('Сурагчийн явц Supabase-д хадгалагдлаа.');
+  } catch (e) {
+    console.error('Явц хадгалах холболтын алдаа:', e);
+  }
+}
    
 async function hydrateDBFromSupabase() {
   if (!sb) return;
