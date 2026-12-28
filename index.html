@@ -1421,7 +1421,7 @@ const student = {
   name: s.full_name,
   classCode: s.class_code,
   classId: s.class_id,
-  progress: existing?.progress || {},
+progress: savedProgress || existing?.progress || {},
 };
 
 DB.students = (DB.students || []).filter(x => x.id !== student.id);
